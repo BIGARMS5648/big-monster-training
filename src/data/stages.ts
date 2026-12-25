@@ -28,7 +28,8 @@ export function gauge(n: number) {
   const pts: [number, number][] = [[0, 0.8], [4, 1.15], [9, 2.1], [19, 4.4], [29, 7.6], [39, 11.4], [49, 15.2], [59, 19.5], [89, 28.5], [119, 39], [149, 50], [179, 63]];
   for (let i = 1; i < pts.length; i++) if (n <= pts[i][0]) { const [a, x] = pts[i - 1], [b, y] = pts[i]; return x * (y / x) ** ((n - a) / (b - a)); } return 63 * 1.02 ** (n - 179);
 }
-export const mobMul = (n: number): MobMul => { const g = gauge(n); return { hp: g, atk: g ** 0.94, lv: Math.min(60, 1 + Math.round(n * 0.34)) }; };
+/** 첫 지역은 느긋하게, 그 뒤로 서서히 매섭게. 권장 전투력이면 거의 이기고 85%면 열에 일곱, 70%면 대체로 진다(tools/ratio.test.ts). */
+export const mobMul = (n: number): MobMul => { const g = gauge(n), k = Math.min(1, Math.max(0, (n - 6) / 44)); return { hp: g * (1 + 0.15 * k), atk: g ** 0.94 * (1 + 0.4 * k), lv: Math.min(60, 1 + Math.round(n * 0.34)) }; };
 export function mobStats(d: MonsterDef, m: MobMul, o: { elite?: boolean; boss?: boolean }): Stats {
   const r = ROLE_MUL[d.role], k = o.boss ? 17 : o.elite ? 4.2 : 1, a = o.boss ? 1.75 : o.elite ? 1.3 : 1;
   return { hp: 150 * (o.boss ? 1 : r.hp) * m.hp * k, atk: 13 * r.atk * m.atk * a, def: o.boss ? 0.15 : r.def * 0.6, crit: 0.03, critDmg: 1.5, haste: 0, move: 4.3, leech: 0, thorns: 0, elem: 0, regen: 0, execute: 0, cdr: 0, tag: 0, gold: 0 };
