@@ -238,7 +238,7 @@ def offhand(c, kind):
         h = Hold(c, 'L'); h2 = h; x = .050; h.new(tr, dens=1).tube([(math.cos(t) * .034 + x, 0, math.sin(t) * .030) for t in np.linspace(math.pi * .5, math.pi * 1.5, 7)] and [(.0, 0, -.034), (.052, 0, -.028), (.060, 0, 0), (.052, 0, .028), (.0, 0, .034)], [.005] * 5, nu=6, nv=8); zc = 0
         for a, r0, r1, m in ((.060, .012, .046, tr), (.170, .048, .040, tr)):
             h.new(m, dens=1).tube([(a, 0, 0), (a + .024, 0, 0)], [r0, r1], nu=8, nv=1, back=(0, 0, 1))
-        h.new('glow', dens=1.1, glow=1).tube([(.084, 0, 0), (.128, 0, 0), (.170, 0, 0)], [.034, .038, .034], nu=8, nv=2, back=(0, 0, 1), hard=20)
+        h.new('glow', dens=1.1, glow=1, hard=20).tube([(.084, 0, 0), (.128, 0, 0), (.170, 0, 0)], [.034, .038, .034], nu=8, nv=2, back=(0, 0, 1))
         for i in range(4):
             a = i / 4 * TAU + .4; h.new(tr, dens=.8).tube([(.080, math.sin(a) * .042, math.cos(a) * .042), (.172, math.sin(a) * .042, math.cos(a) * .042)], [.005, .005], nu=5, nv=1)
     if kind == 'book':

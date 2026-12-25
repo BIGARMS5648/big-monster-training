@@ -98,6 +98,15 @@ class Sculpt:
                 h = T.ray_cast(o, Vector((math.sin(a), -math.cos(a), 0))); R[i, j] = h[3] if h[0] is not None else np.nan
         return Field(axis, az, zz, _fillnan(R), 'column')
 
+    def row(s, axis, y0, y1, na=96, ny=80):
+        """등뼈를 따라가며 둘레로 쏘아 만든 표(네발 짐승 몸통). axis(y)는 등뼈의 높이."""
+        T = s.bvh(); az = np.linspace(-math.pi, math.pi, na + 1); yy = np.linspace(y0, y1, ny + 1); R = np.zeros((na + 1, ny + 1))
+        for j, y in enumerate(yy):
+            o = Vector((0, float(y), float(axis(y))))
+            for i, a in enumerate(az):
+                h = T.ray_cast(o, Vector((math.sin(a), 0, math.cos(a)))); R[i, j] = h[3] if h[0] is not None else np.nan
+        return Field(axis, az, yy, _fillnan(R), 'row')
+
     def drop(s):
         me = s.ob.data; bpy.data.objects.remove(s.ob); bpy.data.meshes.remove(me); bpy.context.view_layer.update()
 
@@ -139,4 +148,7 @@ class Field:
         r = s.r(a, b) * k + off; a, b = np.asarray(a, float), np.asarray(b, float)
         if s.kind == 'star':
             return s.c + np.stack([np.cos(b) * np.sin(a) * r, -np.cos(b) * np.cos(a) * r, np.sin(b) * r], -1)
-        a, b = np.broadcast_arrays(a, b); return np.stack([np.sin(a) * r, s.c(b) - np.cos(a) * r, b], -1)
+        a, b = np.broadcast_arrays(a, b)
+        if s.kind == 'row':
+            return np.stack([np.sin(a) * r, b, s.c(b) + np.cos(a) * r], -1)
+        return np.stack([np.sin(a) * r, s.c(b) - np.cos(a) * r, b], -1)

@@ -164,8 +164,10 @@ class Part:
         L = path.len
         big = lambda x: max(x) if isinstance(x, (tuple, list)) else x
         # 끝마개는 전용 줄을 쓴다. 뾰족한 끝은 줄 없이 한 점으로 모은다.
-        k0 = 0 if not cap0 or big(r[0]) < 0.0045 else 2 if round0 > 0.02 else 1
-        k1 = 0 if not cap1 or big(r[-1]) < 0.0045 else 2 if round1 > 0.02 else 1
+        tip = min(0.0045, 0.4 * max(big(x) for x in r))  # 굵기가 고른 가는 줄은 뾰족한 끝이 아니다
+        k0 = 0 if not cap0 or big(r[0]) < tip else 2 if round0 > 0.02 else 1
+        k1 = 0 if not cap1 or big(r[-1]) < tip else 2 if round1 > 0.02 else 1
+        nv = max(nv, 2 if cap0 and cap1 and not k0 and not k1 else 1)
         n0 = nv + k0 + k1; c0, c1 = k0 / n0, k1 / n0; w0, w1 = min(max(round0, 1e-5) / L, 0.45), min(max(round1, 1e-5) / L, 0.45)
         if not k0:
             w0 = 0.0

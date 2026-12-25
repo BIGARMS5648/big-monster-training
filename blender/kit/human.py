@@ -86,6 +86,8 @@ def ears(c, kind):
     if kind == 'deer':
         c.new('body', b, mirror=True, dens=0.9, over=_inner_ear(c)).tube([at(.74, .10, .42), at(1.12, .14, .54), at(1.62, .16, .42)], [(R * .10, R * .08), (R * .24, R * .07), (0.002, 0.002)], nu=9, nv=7, back=(0, 1, .2))
     if kind == 'rabbit':
+        for q, k in (('L', 1), ('R', -1)):
+            P = [at(.40, .11, .90) , at(.52, .15, 1.45), at(.70, .20, 2.25)]; chain_bones(c, 'ear' + q, 'head', [A(p[0] * k, p[1], p[2]) for p in P]); c.springs.append(dict(bones=[f'ear{q}1', f'ear{q}2'], stiff=46, drag=.16, grav=1))
         w = lambda V, uv: {'head': 1 - smooth(.18, .30, uv[:, 1]), 'earL1': smooth(.18, .30, uv[:, 1]) * (1 - smooth(.50, .66, uv[:, 1])), 'earL2': smooth(.50, .66, uv[:, 1])}
         c.new('body', w, mirror=True, dens=0.9, over=_inner_ear(c)).tube([at(.36, .10, .70), at(.46, .14, 1.20), at(.60, .16, 1.75), at(.70, .20, 2.25)], [(R * .13, R * .10), (R * .22, R * .09), (R * .23, R * .07), (R * .06, R * .03)], nu=9, nv=9, back=(0, 1, 0), round1=R * .10)
 
