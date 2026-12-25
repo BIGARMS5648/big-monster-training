@@ -1,22 +1,15 @@
 import * as THREE from 'three';
 import { Rng, clamp, fbm, noise2, smooth } from '../core/math';
-import { Geo } from '../art/geo';
 import { paintedMaterial } from '../art/model';
-import { paintTile } from '../art/painter';
 import { paintFlow, paintGround, paintMedallion } from '../art/ground';
-import { PROPS, TALL } from '../art/props';
-import { THEMES, Theme, tileDefs } from '../art/themes';
+import { TALL, propSet } from '../art/props';
+import { THEMES, Theme } from '../art/themes';
 import type { Level } from '../battle/level';
 
 const texCache = new Map<string, THREE.Texture>();
 /** 테마 텍스처는 처음 한 번만 그린다. */
 export function cached(key: string, make: () => HTMLCanvasElement, repeat = false) {
   let t = texCache.get(key); if (!t) { t = new THREE.CanvasTexture(make()); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; texCache.set(key, t); if (texCache.size > 34) { const k = texCache.keys().next().value!; texCache.get(k)!.dispose(); texCache.delete(k); } } else { texCache.delete(key); texCache.set(key, t); } return t;
-}
-const geoCache = new Map<string, THREE.BufferGeometry>();
-function propGeo(name: string, v: number) { const k = name + v; let g = geoCache.get(k); if (!g) { const b = new Geo(null); PROPS[name](b, new Rng(k)); g = b.build(); geoCache.set(k, g); } return g; }
-function propTex(theme: string, th: Theme) {
-  return cached(`prop:${theme}`, () => { const S = 1024, q = S / 4, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d')!; tileDefs(th.tiles).forEach((t, i) => paintTile(g, (i % 4) * q, Math.floor(i / 4) * q, q, q, t, new Rng(theme + i))); return cv; });
 }
 
 export class World {
@@ -71,31 +64,30 @@ export class World {
     this.level.rooms.forEach((r, i) => { if (i && !r.boss && i !== this.level.rooms.length - 1) return; const s = i === 0 && this.level.rooms.length > 1 ? 2.2 : r.boss || this.level.rooms.length === 1 ? 5.4 : 2.9, g = new THREE.CircleGeometry(s, 40).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, mat); m.position.set(r.x, 0.035, r.z); m.rotation.y = i * 1.3; m.receiveShadow = true; m.renderOrder = 1; this.root.add(m); this.own.push(g); });
   }
   private scatter(den: number) {
-    const L = this.level, R = new Rng(L.seed + 77), th = this.th, tex = propTex(this.theme, th), mat = paintedMaterial(tex, { rim: 0.32 }); (mat.userData.u.uRimC.value as THREE.Color).set(th.rim); this.own.push(mat); const area = (L.max[0] - L.min[0] + 24) * (L.max[1] - L.min[1] + 24), put = new Map<string, THREE.Matrix4[]>(), placed: [number, number, number][] = [], q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+    const L = this.level, R = new Rng(L.seed + 77), th = this.th, set = propSet(this.theme), mat = paintedMaterial(set.tex, { rim: 0.32, glow: true }); (mat.userData.u.uRimC.value as THREE.Color).set(th.rim); this.own.push(mat); const area = (L.max[0] - L.min[0] + 24) * (L.max[1] - L.min[1] + 24), put = new Map<string, THREE.Matrix4[]>(), placed: [number, number, number][] = [], q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     const zone = (list: [string, number][], n: number, lo: number, hi: number, gap: number, s0: number, s1: number) => {
       if (!list.length) return; for (let i = 0; i < n; i++) {
         const x = R.range(L.min[0] - 12, L.max[0] + 12), z = R.range(L.min[1] - 14, L.max[1] + 9), d = L.sdf(x, z); if (d < lo || d > hi) continue; const k = R.weighted(list), H = TALL[k] ?? 1, s = R.range(s0, s1), y = this.heightAt(x, z); if (th.low && y < th.low.y + 0.1 && !['post', 'boat', 'mast', 'rock', 'spire'].includes(k)) continue; if (k === 'boat' && (!th.low || y > th.low.y)) continue;
         if (H * s > 1.4) { let bad = false; for (let e = 0.5; e < H * s * 0.95; e += 0.7) if (L.sdf(x, z - e) < 0.25) { bad = true; break; } if (bad) continue; }
         const g = gap * (H > 2.5 ? 1.7 : 1); if (placed.some(([a, b, c]) => Math.hypot(a - x, b - z) < g + c)) continue; if (gap > 0.2) placed.push([x, z, gap * 0.5 * (H > 2.5 ? 1.6 : 1)]); if (L.gates.some((G) => Math.hypot(G.x - x, G.z - z) < 3.4 && gap > 0.2)) continue;
-        const wall = ['fence', 'house', 'windmill', 'castlewall', 'abbeywall', 'stand', 'wallbroken', 'forge', 'mast', 'lighthouse', 'bannerpole', 'arch', 'support', 'watchtower'].includes(k), yaw = wall ? this.inward(x, z) + (k === 'fence' ? 0 : R.range(-0.25, 0.25)) : R.range(0, 6.28), key = k + '|' + R.int(0, 2); if (!put.has(key)) put.set(key, []);
+        const wall = ['fence', 'house', 'windmill', 'castlewall', 'abbeywall', 'stand', 'wallbroken', 'forge', 'mast', 'lighthouse', 'bannerpole', 'arch', 'support', 'watchtower'].includes(k), yaw = wall ? this.inward(x, z) + (k === 'fence' ? 0 : R.range(-0.25, 0.25)) : R.range(0, 6.28), key = k + '|' + R.int(0, 2) % (set.geo[k]?.length ?? 1); if (!put.has(key)) put.set(key, []);
         put.get(key)!.push(new THREE.Matrix4().compose(new THREE.Vector3(x, (k === 'boat' ? th.low!.y + 0.1 : y) - 0.04, z), q.setFromAxisAngle(up, yaw).clone(), new THREE.Vector3(s, s * R.range(0.92, 1.1), s)));
       }
     };
     const D = (area / 100) * den; zone(th.tall, D * 60, 1.9, 8, 1.35, 0.95, 1.3); zone(th.mid, D * 60, 1.2, 6, 0.75, 0.85, 1.25); zone(th.near_, D * 110, 0.3, 1.6, 0.6, 0.85, 1.2); zone(th.inner, D * 5, -1.4, -0.6, 0.8, 0.75, 0.95); zone(th.clutter, D * 34, -7, 1.4, 0.12, 0.8, 1.35); zone(th.clutter, D * 60, -1.4, 1.4, 0.12, 0.9, 1.5);
     const col = new THREE.Color(), CH = 26; for (const [key, ms] of put) {
-      const [k, v] = key.split('|'), g = propGeo(k, +v), small = th.clutter.some((c) => c[0] === k), cells = new Map<number, THREE.Matrix4[]>(); for (const m of ms) { const c = Math.floor(m.elements[14] / CH); if (!cells.has(c)) cells.set(c, []); cells.get(c)!.push(m); }
+      const [k, v] = key.split('|'), g = set.geo[k][+v], small = th.clutter.some((c) => c[0] === k), cells = new Map<number, THREE.Matrix4[]>(); for (const m of ms) { const c = Math.floor(m.elements[14] / CH); if (!cells.has(c)) cells.set(c, []); cells.get(c)!.push(m); }
       for (const list of cells.values()) { const im = new THREE.InstancedMesh(g, mat, list.length); list.forEach((m, i) => { im.setMatrixAt(i, m); const t = R.range(0.86, 1.12); im.setColorAt(i, col.setRGB(t * R.range(0.95, 1.05), t, t * R.range(0.93, 1.05))); }); im.castShadow = !small; im.receiveShadow = !small; im.computeBoundingSphere(); this.root.add(im); this.own.push(im); }
     }
   }
   private inward(x: number, z: number) { const e = 0.4, L = this.level; return Math.atan2(L.sdf(x - e, z) - L.sdf(x + e, z), L.sdf(x, z - e) - L.sdf(x, z + e)); }
   /** 닫힌 길은 촛농 장막으로 막고, 열리면 녹아내린다. */
   private makeGates() {
-    const th = THEMES.castle, tex = propTex('castle', th), mat = paintedMaterial(tex, { rim: 0.8 }); if (this.level.gates.length) this.own.push(mat);
+    if (!this.level.gates.length) return; const { tex, geo } = propSet('common'), mat = paintedMaterial(tex, { rim: 0.8, glow: true }); this.own.push(mat);
     for (const G of this.level.gates) {
-      const post = new Geo(null), wax = new Geo(null), R = new Rng(3); for (const s of [-1, 1]) { post.lathe([s * (G.w + 0.15), -0.3, 0], [[0.42, 0], [0.34, 0.4], [0.27, 1.5], [0.36, 1.7], [0.001, 1.74]], { t: 2, b: 'x', nu: 10 }); post.lathe([s * (G.w + 0.15), 1.4, 0], [[0.2, 0], [0.17, 0.42], [0.001, 0.46]], { t: 9, b: 'x', nu: 9 }); post.tube([[s * (G.w + 0.15), 1.85, 0], [s * (G.w + 0.15), 2.02, 0], [s * (G.w + 0.15), 2.35, 0]], [0.05, 0.12, 0.002], { t: 11, b: 'x', nu: 7 }); }
-      wax.sheet(30, 10, (u, v) => { const x = (u - 0.5) * G.w * 2.1, top = 1.25 + Math.sin(u * 9) * 0.12 + Math.abs(Math.sin(u * 23)) * 0.22 - Math.sin(u * Math.PI) * 0.1; return [x, v * top - 0.05, Math.sin(u * 14) * 0.07 + (1 - v) * (1 - v) * 0.3 * (0.6 + Math.sin(u * 31) * 0.4)]; }, { t: 8, b: 'x' }); for (let i = 0; i < 12; i++) { const x = R.range(-G.w, G.w); wax.tube([[x, 1.2, 0.05], [x, R.range(0.3, 0.8), 0.13]], [0.07, 0.13], { t: 8, b: 'x', nu: 7, tint: 1.12 }); }
-      wax.lathe([0, 0.82, 0.12], [[0.001, 0], [0.62, 0], [0.7, 0.07], [0.6, 0.15], [0.46, 0.12], [0.001, 0.12]], { t: 8, b: 'x', nu: 26, rot: [Math.PI / 2, 0, 0], tint: 1.2, deform: (p, u) => { const k = 1 + Math.sin(u * 44) * 0.035 + Math.sin(u * 19) * 0.03; return [p[0] * k, 0.82 + (p[1] - 0.82) * k, p[2]]; } }); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; wax.ell([Math.sin(a) * 0.24, 0.82 + Math.cos(a) * 0.24, 0.27], [0.1, 0.17, 0.05], { t: 11, b: 'x', nu: 8, nv: 6, rot: [0, 0, -a] }); }
-      const g = new THREE.Group(), pg = post.build(), wg = wax.build(), pm = new THREE.Mesh(pg, mat), wm = new THREE.Mesh(wg, mat); pm.castShadow = wm.castShadow = true; g.add(pm, wm); g.position.set(G.x, 0, G.z); g.rotation.y = G.ang + (Math.cos(G.ang) < 0 ? Math.PI : 0); this.root.add(g); this.gates.push({ g, k: G.open ? 0 : 1 }); this.own.push(pg, wg); wm.scale.y = G.open ? 0.001 : 1; wm.visible = !G.open;
+      const g = new THREE.Group(), posts = new THREE.Group(), wax = new THREE.Group(), put = (to: THREE.Group, n: string, x: number, y: number, z: number, sx = 1, s = 1) => { const m = new THREE.Mesh(geo[n][0], mat); m.position.set(x, y, z); m.scale.set(sx * s, s, s); m.castShadow = true; to.add(m); return m; };
+      put(posts, 'gatepost', -G.w - 0.25, 0, 0); put(posts, 'gatepost', G.w + 0.25, 0, 0).rotation.y = 2; put(wax, 'gatewax', 0, 0, 0, G.w * 1.04); put(wax, 'gateseal', 0, 0.86, 0.16, 1, 1.15);
+      g.add(posts, wax); g.position.set(G.x, 0, G.z); g.rotation.y = G.ang + (Math.cos(G.ang) < 0 ? Math.PI : 0); this.root.add(g); this.gates.push({ g, k: G.open ? 0 : 1 }); wax.scale.y = G.open ? 0.001 : 1; wax.visible = !G.open;
     }
   }
   update(dt: number, t: number, focus: THREE.Vector3) {

@@ -1,14 +1,11 @@
-import type { TileDef } from './painter';
 export type GroundKind = 'grass' | 'dirt' | 'cobble' | 'snow' | 'sand' | 'ash' | 'flag' | 'planks' | 'rock' | 'water' | 'lava' | 'wax' | 'wheat' | 'ice';
 export interface Theme {
   /** 바닥, 길, 가장자리 */
   ground: [GroundKind, string, string][]; edge: 'hill' | 'cliff'; low?: { k: GroundKind; c: string; c2: string; y: number; glow?: boolean };
   sky: string; fog: string; near: number; far: number; sun: string; sunK: number; sunDir: [number, number, number]; hemi: [string, string, number]; rim: string;
+  /** 소품 색 16칸: 나무껍질 잎 돌 벽돌 널빤지 지붕 짚 쇠 천 밀랍 수정 빛 회벽 잎2 가죽 흰색. art/themes.json으로 내보내 블렌더 소품 제작기가 쓴다 */
   tiles: string[]; near_: [string, number][]; mid: [string, number][]; tall: [string, number][]; inner: [string, number][]; clutter: [string, number][]; air: 'motes' | 'leaves' | 'snow' | 'embers' | 'mist' | 'wax' | 'pollen'; music: string;
 }
-/** 소품 타일 16칸: 나무껍질 잎 돌 벽돌 널빤지 지붕 짚 쇠 천 밀랍 수정 빛 회벽 잎2 가죽 흰색 */
-const K = ['bark', 'foliage', 'stone', 'brick', 'plank', 'roof', 'straw', 'metal', 'cloth', 'wax', 'crystal', 'glow', 'plaster', 'foliage', 'leather', 'flat'] as const;
-export const tileDefs = (cols: string[]): TileDef[] => cols.map((c, i) => { const [a, b, d] = c.split(' '); return { k: K[i], c: a, c2: b, c3: d }; });
 
 export const THEMES: Record<string, Theme> = {
   wheat: { ground: [['grass', '#8fa33c', '#d6c04e'], ['dirt', '#c49a5a', '#e4c484'], ['wheat', '#d9a93a', '#f4d878']], edge: 'hill', sky: '#f2d9a0', fog: '#f0d49a', near: 26, far: 62, sun: '#ffe2a8', sunK: 3.1, sunDir: [6, 11, 5], hemi: ['#cfe4ff', '#c49a5a', 1.55], rim: '#ffe6b0',

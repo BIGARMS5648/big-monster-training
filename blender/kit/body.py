@@ -59,7 +59,7 @@ def ring(c, mat, z, h, off, t=.010, nu=22, w=None, tilt=0.0, **o):
 def leg_w(c, th=.75, sh=0.0):
     """치마는 골반을 따르다가 아래로 갈수록 허벅지와 정강이를 따라간다."""
     def f(V, uv):
-        s = smooth(-c.W * .5, c.W * .5, V[:, 0]); k = np.clip((c.hz + .03 - V[:, 2]) / (c.hz + .03 - c.kn[2]), 0, 1) ** .8 * th; q = np.clip((c.kn[2] + .03 - V[:, 2]) / max(c.kn[2] - .03, .02), 0, 1) * sh; return {'hips': 1 - k, 'legL': k * s * (1 - q), 'legR': k * (1 - s) * (1 - q), 'shinL': k * s * q, 'shinR': k * (1 - s) * q}
+        s = smooth(-c.W * .5, c.W * .5, V[:, 0]); fr = 1 - smooth(-.05, .05, V[:, 1]); k = np.clip((c.hz + .03 - V[:, 2]) / (c.hz + .03 - c.kn[2]), 0, 1) ** (.8 - .3 * fr) * (th + (1 - th) * .85 * fr); q = np.clip((c.kn[2] + .03 - V[:, 2]) / max(c.kn[2] - .03, .02), 0, 1) * sh; return {'hips': 1 - k, 'legL': k * s * (1 - q), 'legR': k * (1 - s) * (1 - q), 'shinL': k * s * q, 'shinR': k * (1 - s) * q}
     return f
 
 
@@ -276,7 +276,7 @@ def cape(c, z1=None, wide=1.0, mat='cape', bones=3):
 
 
 def wings(c, kind, base=None, size=1.0, tilt=0.0, parent='chest'):
-    b = A(*(base if base is not None else (c.W * .30, float(c.tor(np.array(math.pi), c.zs - .07, .0)[1]) + .006, c.zs - .075))); s = size; ou = norm(A(.86, .42, .30)); up = norm(A(-.10, -.02, 1.0) - ou * 0); up = norm(up - ou * (up @ ou)); at = lambda x, y, z=0: b + (ou * x + up * y + np.cross(ou, up) * z) * s
+    b = A(*(base if base is not None else (c.W * .30, float(c.tor(np.array(math.pi), c.zs - .11, .0)[1]) + .006, c.zs - .115))); s = size; ou = norm(A(.93, .36, .02)); up = norm(A(-.04, .10, 1.0) - ou * 0); up = norm(up - ou * (up @ ou)); at = lambda x, y, z=0: b + (ou * x + up * y + np.cross(ou, up) * z) * s
     if kind == 'insect':
         ou = norm(A(.80, .60, .10)); up = norm(A(0, 0, 1) - ou * ou[2])
     J = c.J; mid = {'bat': (.20, .20), 'feather': (.17, .20), 'insect': (.16, .10), 'leafwing': (.16, .16)}[kind]; tip = {'bat': (.52, .30), 'feather': (.50, .28), 'insect': (.50, .28), 'leafwing': (.46, .28)}[kind]
@@ -321,7 +321,7 @@ def back(c, kind):
     if kind == 'cape':
         cape(c, .075 if c.L['star'] >= 4 else c.kn[2] - .02)
     elif kind in ('bat', 'feather', 'insect', 'leafwing'):
-        wings(c, kind, size={'bat': 1.05, 'feather': 1.12, 'insect': .95, 'leafwing': 1.15}[kind] * (1.12 if c.L['star'] >= 5 else 1.0))
+        wings(c, kind, size={'bat': 1.42, 'feather': 1.50, 'insect': 1.20, 'leafwing': 1.42}[kind] * (1.12 if c.L['star'] >= 5 else 1.0))
     elif kind == 'pack':
         y = float(c.tor(np.array(math.pi), c.zs - .12, 0)[1]); o = dict(k='leather', c=c.T['leather']['c'], c2=c.T['leather'].get('c2')); c.new(o, 'chest', dens=.9, stitch=.010).box((0, y + .066, c.zs - .135), (.100, .062, .105), .026, seg=2); c.new(o, 'chest', dens=.9, tone=1.12, trim=[dict(w=.010, m=GOLD)]).box((0, y + .070, c.zs - .055), (.106, .070, .032), .018, seg=2); c.new('cloth', 'chest', dens=.8).tube([(-.135, y + .064, c.zs + .010), (.135, y + .064, c.zs + .010)], [.044, .044], nu=11, nv=4, round0=.012, round1=.012, back=(0, 1, 0)); c.new('metal', 'chest', mirror=True).box((.045, y + .135, c.zs - .072), (.009, .008, .018), .003)
         c.new('shaft', 'chest').tube([(.13, y + .05, c.zs - .25), (.15, y + .06, c.zs + .13)], [.010, .010], nu=7, nv=2); c.new('metal', 'chest').tube([(.05, y + .06, c.zs + .10), (.15, y + .06, c.zs + .145), (.25, y + .06, c.zs + .09)], [.004, .018, .003], nu=7, nv=6)

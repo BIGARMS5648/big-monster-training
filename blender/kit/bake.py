@@ -32,6 +32,8 @@ def pack(parts, size):
     obs, src = [], []
     for p in parts:
         m = p.lo
+        # 매개변수 면은 네모 한 장으로 채운다. 극점 톱니 사이에 다른 조각이 끼어 고폴리와 겹치는 것을 막는다.
+        box = dict(V=np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], float), F=[[0, 1, 2, 3]], UV=[[(0, 0), (1, 0), (1, 1), (0, 1)]]); m = m if p.smart else box
         ob = mesh_object('uv_' + p.name, m)
         k = np.array([p.size[0], p.size[1]]) * p.dens if not p.smart else np.array([p.dens, p.dens])
         uv = np.array([c for f in m['UV'] for c in f], float)
@@ -145,12 +147,13 @@ def buffers(parts, size, scale=1.0, ao_samples=8, log=lambda *a: None):
         select([t])
         got = {}
         for name in ('par', 'pos', 'nrm', 'ao'):
-            im = bpy.data.images.new(f'{name}{gi}', size, size, alpha=True, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
+            z = size // 2 if name == 'ao' else size  # AO는 부드러워 절반 크기로 굽고 키운다
+            im = bpy.data.images.new(f'{name}{gi}', z, z, alpha=True, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
             im.generated_color = (0, 0, 0, 0); img.image = im
             nt.links.new(outs[name], em.inputs['Color'])
             s.cycles.samples = ao_samples if name == 'ao' else 1
             T = time.time(); bpy.ops.object.bake(type='EMIT', margin=0, use_clear=True); log(f'    {name}{gi} {time.time() - T:.1f}s')
-            a = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(a); got[name] = a.reshape(size, size, 4)[::-1, :, :3].copy()
+            a = np.empty(z * z * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(z, z, 4)[::-1].copy(); got[name] = a[..., :3] if name != 'ao' else spread(a, size)
             bpy.data.images.remove(im)
         got['pid'] = np.rint(got['par'][..., 2]).astype(int)
         if not res:
@@ -168,6 +171,15 @@ def buffers(parts, size, scale=1.0, ao_samples=8, log=lambda *a: None):
     bpy.data.materials.remove(mat)
     res['ao'][..., 1] = convex(res, size, scale)
     return res
+
+
+def spread(a, size, n=6):
+    """칠해진 텍셀을 바깥으로 번지게 한 뒤 크기를 키운다. 조각 가장자리에 빈 값이 섞이지 않는다."""
+    import cv2
+    v, w = a[..., :3].astype(np.float32), (a[..., 3] > .5).astype(np.float32); k = np.ones((3, 3), np.float32)
+    for _ in range(n):
+        s = cv2.filter2D(v * w[..., None], -1, k, borderType=cv2.BORDER_CONSTANT); c = cv2.filter2D(w, -1, k, borderType=cv2.BORDER_CONSTANT); e = (w == 0) & (c > 0); v[e] = s[e] / c[e][:, None]; w = np.maximum(w, e)
+    return cv2.resize(v, (size, size), interpolation=cv2.INTER_LINEAR)
 
 
 def convex(B, size, scale=1.0):
@@ -207,8 +219,17 @@ def lowpoly(parts, bones, limit=4):
         obs.append(ob)
         if p.mirror:
             r = mirrored(ob, 'lo_' + p.name + 'R')
-            for g in ob.vertex_groups:
-                r.vertex_groups.new(name=flip_name(g.name))
+            # 메시 복사본은 그룹 이름까지 물려받는다. 있으면 이름만 좌우로 바꾼다
+            nm = [flip_name(g.name) for g in ob.vertex_groups]
+            if len(r.vertex_groups) == len(nm):
+                for i, g in enumerate(r.vertex_groups):
+                    g.name = f'~{i}'
+                for i, g in enumerate(r.vertex_groups):
+                    g.name = nm[i]
+            else:
+                for x in nm:
+                    r.vertex_groups.new(name=x)
+            assert [g.name for g in r.vertex_groups] == nm
             if p.solid:
                 md = r.modifiers.new('두께', 'SOLIDIFY'); md.thickness = p.solid; md.offset = -1 if p.thick_in else 1; md.use_rim = True; md.use_rim_only = True
             obs.append(r)
@@ -219,4 +240,6 @@ def lowpoly(parts, bones, limit=4):
     ob.data.uv_layers.remove(ob.data.uv_layers['par'])
     if 'pid' in ob.data.attributes:
         ob.data.attributes.remove(ob.data.attributes['pid'])
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.dissolve_degenerate(bm, dist=2e-4, edges=bm.edges[:]); bm.to_mesh(ob.data); bm.free()  # 끝이 모인 자리의 넓이 없는 면
     return ob

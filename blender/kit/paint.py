@@ -79,6 +79,19 @@ def cells(p, seed=0):
     return d1, d2 - d1, idv
 
 
+def leaves(p, N, scale, seed=0, layers=3):
+    """겹겹이 붙은 잎사귀: (맨 위 잎의 층 0..1, 잎맥에서의 거리, 잎 난수). 층이 높을수록 밝게 칠한다."""
+    n = len(p); lv = np.zeros(n); rib = np.ones(n); rid = np.zeros(n); q = p * scale; dn = np.stack([N[:, 0] * N[:, 2], N[:, 1] * N[:, 2], N[:, 2] ** 2 - 1], -1); dn /= np.linalg.norm(dn, axis=1, keepdims=True) + 1e-6
+    for L in range(layers):
+        s = seed + L * 131; qq = q * (1 + .10 * L) + L * 3.7; i = np.floor(qq).astype(np.int64); best = np.full(n, 1.0)
+        for c in np.ndindex(3, 3, 3):
+            g = i + np.array(c) - 1; o = np.stack([_h(g, s + k * 57) for k in range(3)], -1); d = g + .1 + o * .8 - qq
+            if not (np.abs(d).max(1) < 1.1).any():
+                continue
+            r = _h(g, s + 999); a = (r - .5) * 2.4; sd = np.cross(N, dn); ax = dn * np.cos(a)[:, None] + sd * np.sin(a)[:, None]; v = -(d * ax).sum(1); w = np.linalg.norm(d + ax * v[:, None], axis=1); t = np.clip((v + .72) / 1.44, 0, 1); hw = .40 * np.sin(np.pi * t ** .72) ** .85 + 1e-3; e = np.where((t > 0) & (t < 1), w / hw, 9.0); m = e < best; best = np.where(m, e, best); rib = np.where(m, w / .40, rib); rid = np.where(m, r, rid); lv = np.where(m, (L + 1) / layers - .18 * smooth(.62, 1.0, e) - .10 * (1 - t), lv)
+    return lv, rib, rid
+
+
 # ── 재질 ─────────────────────────────────────────
 class Px:
     """한 부품에 속한 픽셀 묶음."""
@@ -86,7 +99,7 @@ class Px:
     def __init__(s, B, idx, part, H):
         s.P, s.N, s.u, s.v = B['pos'][idx], B['nrm'][idx], B['par'][idx][:, 0], B['par'][idx][:, 1]
         a = B['ao'][idx]; s.cav, s.conv, s.ao = a[:, 0], a[:, 1], a[:, 2]
-        s.part, s.H, s.seed = part, H, part.seed
+        s.part, s.H, s.seed = part, getattr(part, 'H', H), part.seed; s.gr = .20 if hasattr(part, 'H') else .09
         s.U, s.V = s.u * part.size[0], s.v * part.size[1]
         N = s.N
         s.lam = np.clip(N @ np.array([0.0, -0.50, 0.866]), -1, 1) * 0.5 + 0.5
@@ -95,6 +108,15 @@ class Px:
         s.br = fbm(np.stack([s.U * k * 2.4, s.V * k * 0.62], -1), s.seed, 2)
         s.grain = noise(np.stack([s.U * 190, s.V * 70], -1), s.seed + 5)
         s.lo = fbm(s.P * 5.5, s.seed + 9, 2)
+        k_ = part.mat['k']
+        if hasattr(part, 'H'):  # 소품: 모서리 빛을 줄이고, 여러 번 옮겨 쓰는 부품은 자리에 상관없이 고르게 밝힌다
+            s.conv = s.conv * (0.45 if k_ == 'metal' else 0.8)
+            if getattr(part, 'first', False):
+                s.lam = 0.42 + 0.34 * s.v + 0.10 * (s.u > 0.5); s.ao = np.ones_like(s.ao); s.cav = np.ones_like(s.cav); s.gr = 0
+        if k_ in ('hair', 'straw'):  # 머리채는 서로 덮으며 겹친다. 가려진 속면이 비쳐도 얼룩지지 않게 음영을 눅인다
+            s.ao = 0.50 + 0.50 * s.ao; s.cav = 0.55 + 0.45 * s.cav
+        if part.name == 'head' and k_ in ('skin', 'fur', 'wax', 'leaf', 'scale'):  # 얼굴은 맑게
+            f = 0.55; s.ao = 1 - (1 - s.ao) * f; s.cav = 1 - (1 - s.cav) * f; s.br = s.br * 0.45; s.lo = s.lo * 0.3
         if part.solid and not part.mat['k'] in ('fur', 'hair'):  # 얇은 판의 끝은 닳아 밝다
             d = np.minimum(s.v, 1 - s.v) * part.size[1]; s.conv = np.maximum(s.conv, 0.8 * (1 - smooth(0.0025, 0.006, d)))
 
@@ -102,7 +124,7 @@ class Px:
         """부드러운 계단 명암. 0..1"""
         t = 0.5 + (s.lam - 0.54) * 1.12 * k + s.br * br + s.lo * 0.045
         t = t - (1 - s.ao) * 0.62 - (1 - smooth(0.25, 0.9, s.cav)) * 0.20
-        t = t - 0.09 * (1 - np.clip(s.P[:, 2] / s.H, 0, 1))
+        t = t - s.gr * (1 - np.clip(s.P[:, 2] / s.H, 0, 1))
         n = 5.0; q = t * n; f = np.floor(q); return (f + smooth(0.22, 0.78, q - f)) / n * 0.6 + t * 0.4
 
     def edge(s, lo=0.30, hi=0.62):
@@ -218,6 +240,8 @@ def kind_col(px, m):
             x = np.abs(px.u - 0.5) * 2; vein = 1 - smooth(0.0, 0.07, x); sv = np.abs(((px.v * 7 - x * 1.5) % 1) - 0.5) * 2; sv = smooth(0.80, 0.98, sv) * smooth(0.02, 0.2, 1 - x)
             b = mix(np.broadcast_to(c, (n, 3)), tip, np.clip(smooth(0.3, 1.1, px.v) * 0.6 + smooth(0.75, 1, x) * 0.3, 0, 1)); r = tone(b, t + 0.10 * np.cos(sv * 3) - 0.03 + px.br * 0.05, deep=0.46, lift=0.42)
             return mix(mix(r, tone(tip, np.full(n, 0.95)), np.clip(vein + sv * 0.55, 0, 1) * 0.6), tone(tip, np.full(n, 1.0)), px.edge(0.3, 0.7) * 0.4)
+        if o.get('leaves'):
+            lv, rib, idv = leaves(px.P, px.N, o['leaves'], S); b = mix(np.broadcast_to(c, (n, 3)), tip, np.clip(idv * 0.45 + (lv - 0.6) * 0.5, 0, 0.75)); r = tone(b, t * 0.80 - 0.20 + lv * 0.58 + (idv - 0.5) * 0.10, deep=0.40, lift=0.46); return mix(r, tone(tip, np.full(n, 0.95)), (1 - smooth(0.05, 0.13, rib)) * (lv > 0.5) * 0.30)
         d1, d2, idv = cells(px.P * o.get('leafy', 17), S); b = mix(np.broadcast_to(c, (n, 3)), tip, idv ** 1.6 * 0.75); return tone(b, t + (0.45 - d1) * 0.42 - (1 - smooth(0, 0.14, d2)) * 0.28, deep=0.40, lift=0.44)
     if k == 'bone':
         r = tone(c, px.light(1.0, 0.05) * 0.95 + 0.06 + fbm(px.P * 16, S, 2) * 0.07, warm=0.3, deep=0.44, lift=0.42); d1, d2, _ = cells(px.P * 7 + noise(px.P * 24, S)[:, None] * 0.3, S); cr = (1 - smooth(0.0, 0.035, d2)) * smooth(0.0, 0.5, noise(px.P * 3, S + 2)); r = mix(r, tone(c, np.full(n, 0.02)), cr * 0.6)
@@ -228,6 +252,13 @@ def kind_col(px, m):
         if c2 is not None:
             mo = smooth(0.12, 0.42, fbm(px.P * 7, S + 8, 3) + px.N[:, 2] * 0.5 - 0.22); r = mix(r, tone(c2, t + noise(px.P * 70, S) * 0.18, deep=0.5), mo * 0.85)
         return r
+    if k in ('brick', 'block'):  # 세상 좌표로 쌓은 벽돌과 다듬돌
+        w, h = (0.150, 0.066) if k == 'brick' else (0.235, 0.125); w, h = o.get('course', (w, h)); N = np.abs(px.N); hz = N[:, 2] > 0.72; a = np.where(N[:, 0] > N[:, 1], px.P[:, 1], px.P[:, 0]); y = np.where(hz, px.P[:, 1], px.P[:, 2]); wob = noise(px.P * 11, S) * 0.006; y = (y + wob) / h; row = np.floor(y); x = (a + wob) / w + 0.5 * (row % 2) + _h(np.stack([row.astype(np.int64)] * 2, -1), S) * 0.3; col_ = np.floor(x); idv = _h(np.stack([col_.astype(np.int64), row.astype(np.int64)], -1), S); fx, fy = x - col_, y - row
+        d = np.minimum(np.minimum(fx, 1 - fx) * w, np.minimum(fy, 1 - fy) * h); b = mix(np.broadcast_to(c, (n, 3)), c2 if c2 is not None else c, np.clip((idv - 0.70) * 2.2, 0, 0.6)); f = fbm(px.P * 10, S, 3); r = tone(b, t * 0.95 + (idv - 0.5) * 0.20 + f * 0.13 + (fy - 0.5) * 0.10, warm=0.7, deep=0.44, lift=0.40)
+        r = mix(r, tone(b, np.full(n, 0.92)), smooth(0.70, 0.95, fy) * (1 - smooth(0.005, 0.0085, np.abs(d - 0.0085))) * 0.45); r = mix(r, tone(c, np.full(n, -0.08)), (1 - smooth(0.0035, 0.0075, d + f * 0.0015)) * 0.80); return mix(r, tone(c, np.full(n, 0.98)), px.edge(0.28, 0.6) * 0.5)
+    if k == 'shingle':
+        w, h = o.get('course', (0.080, 0.075)); x, y = U / w, V / h; row = np.floor(y); xs = x + (row % 2) * 0.5; ce = np.floor(xs); fx, fy = xs - ce, y - row; idv = _h(np.stack([ce.astype(np.int64), row.astype(np.int64)], -1), S); rd = fy - 0.22 * (np.abs(fx - 0.5) * 2) ** 2.6; low = rd < 0.0; d = np.minimum(np.minimum(fx, 1 - fx) * w, np.abs(rd) * h)
+        b = mix(np.broadcast_to(c, (n, 3)), c2 if c2 is not None else c, np.clip((idv - 0.55) * 1.3, 0, 0.6)); r = tone(b, t * 0.92 + (idv - 0.5) * 0.22 + 0.10 - fy * 0.22 + noise(np.stack([U * 60, V * 12], -1), S) * 0.07, deep=0.42, lift=0.42); r = mix(r, tone(b, np.full(n, 1.0)), (1 - smooth(0.006, 0.013, np.abs(rd * h - 0.010))) * 0.5); return mix(r, tone(c, np.full(n, -0.1)), np.clip((1 - smooth(0.002, 0.0055, d)) + low * 0.35, 0, 1) * 0.78)
     if k in ('glow', 'flat'):
         if k == 'flat':
             return tone(c, t * 0.9 + 0.1)
@@ -269,6 +300,9 @@ def finish(px, col, m):
     st = o.get('stitch')
     if st:
         d, _ = border(px, st, o.get('stitch_sides', 'uv')); s = ((px.U + px.V) / 0.016) % 1; z = (1 - smooth(0.0016, 0.0032, np.abs(d - st))) * smooth(0.12, 0.2, s) * (1 - smooth(0.62, 0.7, s)); col = mix(col, tone(hexc(o.get('stitch_c', '#e8c890')), px.light() + 0.12), z * 0.85)
+    tp = o.get('top')
+    if tp:  # 위를 보는 면에 쌓인 눈·이끼·먼지
+        a = smooth(0.30, 0.46, px.N[:, 2] * tp[1] + fbm(px.P * 9, px.seed + 21, 2) * 0.16 - 0.12); col = mix(col, tone(hexc(tp[0]), px.light(0.7) * 0.7 + 0.30, deep=0.62), a)
     f = o.get('over')
     if f:
         col = f(px, col)

@@ -1,5 +1,4 @@
-import type { Look } from '../art/creature';
-import type { TileDef, Kind } from '../art/painter';
+import type { Kind, Look, TileDef } from './look';
 import { Element, Passive, Role, SkillDef } from './types';
 
 export interface MonsterDef {

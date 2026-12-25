@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { expect, test } from 'vitest';
 import { Game } from '../src/game/state';
 import { manage } from '../src/game/bot';

@@ -45,14 +45,14 @@ def warp(k=0.60):
     return lambda u: np.interp(u, [0, 0.12, 0.88, 1], [0, 0.22, 0.78, 1]) if k else u
 
 
-def head(c, shape=None, kind='human', nu=30, nv=20, mat='body', face=True, wide=1.0, over=None, dens=1.55, lids=True, belly=None, **sk):
+def head(c, shape=None, kind='human', nu=30, nv=20, mat='body', face=True, wide=1.0, over=None, dens=1.55, lids=True, belly=None, cell=None, **sk):
     R, hc = c.R, c.hc; S = head_sculpt(R, kind, **sk); 
     if shape:
         shape(S, R)
     c.hf = H = S.star((0, 0, 0)); H.c = np.array(hc); S.drop()
     f = c.L['face']; img = fc.draw(f, wide=wide) if face else None; ov = fc.overlay(img, hc, R) if face else None
     fn = lambda U, V: H.at((U - 0.5) * TAU, (V - 0.5) * math.pi)
-    p = c.new(mat, 'head', dens=dens, name='head', over=(lambda px, col: ov(px, over(px, col) if over else col)) if ov else over, stroke=14, belly=belly).surface(fn, nu, nv, closed=True, p0=True, p1=True, uw=warp())
+    p = c.new(mat, 'head', dens=dens, name='head', over=(lambda px, col: ov(px, over(px, col) if over else col)) if ov else over, stroke=14, belly=belly, **({'cell': cell} if cell else {})).surface(fn, nu, nv, closed=True, p0=True, p1=True, uw=warp())
     if face and lids and f.get('eye', 'round') not in ('glow', 'socket', 'button') and f.get('mark') != 'visor':
         o = fc.layout(f, wide); w = o['w']; cl = fc.overlay(fc.draw(f, True, wide=wide), hc, R, front=9); st = f.get('eye', 'round'); st = st if st in fc.SHAPE else 'round'
         up, lo = fc.eye_curves(st, o['x'], o['z'], w, 1); lo = lo[::-1]; X = np.linspace(-1.10, 1.10, 9); tops = max(up[:, 1].max(), lo[:, 1].max()) + w * 0.16
@@ -131,7 +131,7 @@ def bangs(c, n=7, spread=66, el=(14, 24), w=.25, sweep=10, top=74, seed=0, part=
     r = np.random.default_rng(seed + 11); R = c.R
     for i in range(n):
         x = (i / (n - 1) - .5) * 2; a1 = rad(x * spread); side = np.sign(x - part / spread) if x != part / spread else 1; e1 = rad(lerp(el[0], el[1], r.random()) - abs(x) * 12); a0 = rad(part) + (a1 - rad(part)) * .42
-        lock(c, _sweep(c, a0, a1 + rad(sweep) * side * .6, rad(top - abs(x) * 6), e1, 1.06, 1.13 + .012 * (i % 2), flick=.10), R * w * (0.92 + .22 * r.random()), R * .085, back=tuple(_out(a1)), seed=i + 3, **o)
+        lock(c, _sweep(c, a0, a1 + rad(sweep) * side * .6, rad(top - abs(x) * 6), e1, 1.085, 1.165 + .012 * (i % 2), flick=.10), R * w * (0.92 + .22 * r.random()), R * .085, back=tuple(_out(a1)), seed=i + 3, **o)
 
 
 def _out(a, z=.25):
@@ -258,13 +258,18 @@ def hat(c, kind):
         c.new('glow', b, dens=1.2).ell(tuple(st(np.array(0.0), np.array(tilt(np.array(0.0))), hk + .055)), (R * .10, R * .06, R * .13), 8, 7)
         if kind == 'crown':
             n = 7
+            if 'candles' in (c.L.get('extras') or []):  # 관 위에 촛대가 녹아 붙은 왕관
+                from .body import candle
+                for i in range(6):
+                    a = (i + .5) / 6 * TAU; candle(c, st(a, rad(52) + rad(4) * (i % 2), 1.02), R * (.46 + .20 * (i * 5 % 3)), R * (.13 + .02 * (i % 2)), b)
+                candle(c, st(.0, rad(88), .98), R * .74, R * .20, b); mt = dict(k='wax', c='#f2dcb0', c2='#fff6e0'); dome(mt, lambda az: rad(38) + rad(13) * np.sin(az * 5 + 1) + rad(6) * np.sin(az * 9), 1.06)
             for i in range(n):
                 a = i / n * TAU; hgt = .62 if i == 0 else .46 if i % 2 == 0 else .40; p = st(a, tilt(np.array(a)), hk + .025); d = _out(a, 0)
                 c.new('metal', b, dens=1).tube([p + A(0, 0, .04) * R, p + d * R * .06 + A(0, 0, hgt * .5) * R, p + d * R * .11 + A(0, 0, hgt) * R], [(R * .17, R * .045), (R * .11, R * .045), (.002, .002)], nu=6, nv=4, back=tuple(d)); c.new('glow', b, dens=.8).ell(p + d * R * .075 + A(0, 0, .16) * R, R * .055, 6, 5)
     if kind == 'halo':
-        c.new('glow', b, glow=1, name='halo').tube([at(math.cos(t) * .82, math.sin(t) * .82 + .08, 1.62) for t in np.linspace(0, TAU, 17)], [R * .055] * 17, nu=7, nv=26, cap0=False, cap1=False, back=(0, 0, 1))
+        c.new('glow', b, glow=1, name='halo').tube([at(math.cos(t) * .74, math.sin(t) * .74 + .08, 1.44) for t in np.linspace(0, TAU, 17)], [R * .055] * 17, nu=7, nv=26, cap0=False, cap1=False, back=(0, 0, 1))
         for i in range(8):
-            t = i / 8 * TAU; d = A(math.cos(t), math.sin(t), 0); c.new('glow', b, glow=1, dens=.7).tube([at(0, .08, 1.62) + d * R * .86, at(0, .08, 1.62) + d * R * 1.10], [(R * .05, R * .03), (.002, .002)], nu=5, nv=2, back=(0, 0, 1))
+            t = i / 8 * TAU; d = A(math.cos(t), math.sin(t), 0); c.new('glow', b, glow=1, dens=.7).tube([at(0, .08, 1.44) + d * R * .78, at(0, .08, 1.44) + d * R * 1.00], [(R * .05, R * .03), (.002, .002)], nu=5, nv=2, back=(0, 0, 1))
     if kind == 'hood':
         face_a = rad(62)
         def fn(U, V):  # 얼굴을 빼고 머리를 감싸는 껍질. V=0이 얼굴 쪽 입구
@@ -305,12 +310,12 @@ def hat(c, kind):
         dome(mt, 25, 1.12, prof=(1, 1.06, 1.16, 1.10), detail=rg, strand=.5); band(dict(k='cloth', c=c.T['cape']['c'] if kind == 'straw' else '#5a3a1a'), 32, .22, 1.15)
         if kind == 'straw':
             for i in range(9):
-                a = rad(r.uniform(-60, 240)); d = _out(a, 0); p = hc + d * R * 1.86 + A(0, 0, .22) * R; lock(c, [p, p + d * R * .16 + A(0, 0, -.06) * R, p + d * R * .30 + A(0, 0, -.22) * R], R * .06, R * .03, back=(0, 0, 1), nv=3, nu=5)
+                a = rad(r.uniform(-60, 240)); d = _out(a, 0); q = st(np.array(a), np.array(rad(26)), 1.93) + A(0, 0, 1) * R * (.10 * math.sin(a * 3 + 1) - .20); p = q; lock(c, [p - d * R * .06, p + d * R * .10 + A(0, 0, -.05) * R, p + d * R * .22 + A(0, 0, -.20) * R], R * .06, R * .03, back=(0, 0, 1), nv=3, nu=5)
     if kind == 'mitre':
         def fn(U, V):
             a = (U - .5) * TAU; x, y = np.sin(a), -np.cos(a); w = curve([(0, .94), (.3, 1.08), (.7, .86), (1, .05)], V); d = curve([(0, .98), (.4, .80), (1, .04)], V); return hc + np.stack([x * w, y * d + .02, .36 + 1.62 * V - .12 * np.cos(a) * -1 * (1 - V) * .5], -1) * R
         def ov(px, col):
-            x, z = (px.P[:, 0] - hc[0]) / R, (px.P[:, 2] - hc[2]) / R; cr = np.maximum((np.abs(x) < .075) * (z > .62) * (z < 1.62), (np.abs(z - 1.24) < .075) * (np.abs(x) < .30)); return mix(col, metal_gold(px), cr * 1.0)
+            x, z = (px.P[:, 0] - hc[0]) / R, (px.P[:, 2] - hc[2]) / R; t = np.clip((z - .72) / .86, 0, 1); w = .27 * np.sin(np.pi * t ** .62) ** .9; w2 = .27 * np.sin(np.pi * np.clip((z - .86) / .52, 0, 1) ** .62) ** .9 * .52; cr = (np.abs(x) < w) * ((np.abs(x) > w2) | (np.abs(x) < w2 * .42)); return mix(col, metal_gold(px), cr * 1.0)
         c.new('cloth', b, over=ov, solid=R * .05, trim=[dict(w=R * .16, sides='0', m=GOLD, style='dots')]).surface(fn, 22, 9, closed=True, p1=True)
         for s in (-1, 1):
             c.new('cape', b, solid=.008, trim=[dict(w=R * .06, sides='u0', m=GOLD)]).surface(lambda U, V, s=s: at(0, 0, 0) + np.stack([(s * .32 + (.5 - U) * .34), .98 + .16 * (1 - V), lerp(-1.25, .50, V)], -1) * R, 3, 6)

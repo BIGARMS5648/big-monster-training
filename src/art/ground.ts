@@ -1,7 +1,19 @@
 import { Rng, TAU } from '../core/math';
 import { RGB, css, hex, mix, shade } from './color';
-import { stroke } from './painter';
 import type { GroundKind } from './themes';
+
+/** 양끝이 가늘어지는 붓 자국 하나 */
+function stroke(g: CanvasRenderingContext2D, x: number, y: number, len: number, ang: number, w: number, col: string, bend = 0) {
+  const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx;
+  const mx = x + dx * len * 0.5 + nx * bend, my = y + dy * len * 0.5 + ny * bend;
+  const ex = x + dx * len, ey = y + dy * len;
+  g.fillStyle = col;
+  g.beginPath();
+  g.moveTo(x, y);
+  g.quadraticCurveTo(mx + nx * w, my + ny * w, ex, ey);
+  g.quadraticCurveTo(mx - nx * w, my - ny * w, x, y);
+  g.fill();
+}
 
 /** 사방이 이어지는 바닥 손맵. 가장자리에 걸친 붓질은 반대편에도 그린다. */
 export function paintGround(kind: GroundKind, a: string, b: string, seed: number, S = 512): HTMLCanvasElement {

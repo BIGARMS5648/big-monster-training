@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { TAU, angDiff, clamp, damp, dampAng, lerp } from '../core/math';
 import { Model, trimModels } from '../art/model';
-import { Geo } from '../art/geo';
+import { propSet } from '../art/props';
 import { ATTACK, Ev, Proj, Sim, Unit } from '../battle/sim';
 import { Fx, PAL } from './fx';
 import { CELL } from './fxtex';
@@ -27,8 +27,7 @@ export class BattleView {
     const mk = (draw: (c: CanvasRenderingContext2D) => void, s: number) => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d')!; c.translate(128, 128); draw(c); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -6, fog: false })); m.renderOrder = 6; return m; };
     this.mark = mk((c) => { c.strokeStyle = '#fff6d8'; c.lineWidth = 9; c.beginPath(); c.arc(0, 0, 104, 0, TAU); c.stroke(); c.strokeStyle = 'rgba(40,20,60,.55)'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 111, 0, TAU); c.arc(0, 0, 97, 0, TAU); c.stroke(); c.fillStyle = '#fff6d8'; c.beginPath(); c.moveTo(0, 126); c.lineTo(-22, 94); c.lineTo(22, 94); c.fill(); }, 1.9);
     this.guide = mk((c) => { for (const [y, a] of [[56, 0.45], [4, 0.75], [-48, 1]]) { c.globalAlpha = a; c.fillStyle = '#fff2c0'; c.strokeStyle = 'rgba(60,30,40,.8)'; c.lineWidth = 7; c.beginPath(); c.moveTo(0, -y + 40); c.lineTo(62, -y - 14); c.lineTo(62, -y - 44); c.lineTo(0, -y + 8); c.lineTo(-62, -y - 44); c.lineTo(-62, -y - 14); c.closePath(); c.stroke(); c.fill(); } }, 1.7); this.guide.visible = false;
-    const A = new Geo(null, 1, 1); A.tube([[0, 0, -0.42], [0, 0, 0.32]], [0.022, 0.022], { t: 0, b: 'x', nu: 5 }); A.blade([0, 0, 0.3], [0, 0, 1], [1, 0, 0], [[0.07, 0], [0.05, 0.08], [0.001, 0.24]], 0.03, { t: 0, b: 'x' }); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; A.sheet(1, 1, (u, v) => [Math.sin(a) * u * 0.1, Math.cos(a) * u * 0.1, -0.42 + v * 0.2 - u * 0.05], { t: 0, b: 'x' }); } this.arrowG = A.build();
-    const D = new Geo(null, 1, 1); D.blade([0, 0, -0.05], [0, 0, 1], [1, 0, 0], [[0.05, 0], [0.075, 0.1], [0.001, 0.42]], 0.025, { t: 0, b: 'x' }); D.tube([[0, 0, -0.26], [0, 0, 0]], [0.03, 0.03], { t: 0, b: 'x', nu: 5 }); D.box([0, 0, -0.03], [0.11, 0.025, 0.025], { t: 0, b: 'x' }); this.dagG = D.build();
+    const P = propSet('common').geo; this.arrowG = P.arrow[0]; this.dagG = P.dagger[0];
     this.scene.add(this.bars, this.blobs, this.mark, this.guide); for (const u of sim.units) if (!u.out) this.view(u); const h = sim.hero; this.focus.set(h.x, 0, h.z); this.look.copy(this.focus);
   }
   /* ── 규칙 이벤트 → 연출 ── */
@@ -94,7 +93,7 @@ export class BattleView {
 
   /* ── 동기화 ── */
   private view(u: Unit) {
-    let v = this.views.get(u.id); if (v) { v.x = u.x; v.z = u.z; v.yaw = u.yaw; v.m.root.visible = true; return v; } const m = new Model(u.def.id, u.def.look); if (u.opt.elite) m.root.scale.setScalar(1.45); m.height *= u.opt.elite ? 1.45 : 1; (m.u.uRimC.value as THREE.Color).set(u.opt.elite ? '#ff9a5a' : this.world.th.rim); if (u.opt.elite) m.u.uRim.value = 1.1;
+    let v = this.views.get(u.id); if (v) { v.x = u.x; v.z = u.z; v.yaw = u.yaw; v.m.root.visible = true; return v; } const m = new Model(u.def.id); if (u.opt.elite) m.root.scale.setScalar(1.45); m.height *= u.opt.elite ? 1.45 : 1; (m.u.uRimC.value as THREE.Color).set(u.opt.elite ? '#ff9a5a' : this.world.th.rim); if (u.opt.elite) m.u.uRim.value = 1.1;
     v = { u, m, seq: -1, x: u.x, z: u.z, yaw: u.yaw, hit: 0, gone: 0, tag: 0, bub: false, lag: u.hp / u.stats.hp, step: 0, born: u.opt.mob ? 0 : 1 }; this.views.set(u.id, v); this.scene.add(m.root); return v;
   }
   private syncUnits(dt: number) {

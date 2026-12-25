@@ -1,4 +1,25 @@
 {
-  "solarian": {"tiles": {"2": {"c": "#e6dfd0", "c2": "#e0a838"}, "7": {"c": "#c8302a", "c2": "#ffd868"}}},
-  "hayrat": {"face": {"es": 0.95, "sep": 0.112}}
+ "solarian": {
+  "tiles": {
+   "2": {
+    "c": "#e6dfd0",
+    "c2": "#e0a838"
+   },
+   "7": {
+    "c": "#c8302a",
+    "c2": "#ffd868"
+   }
+  }
+ },
+ "hayrat": {
+  "face": {
+   "es": 0.95,
+   "sep": 0.112
+  }
+ },
+ "candleking": {
+  "extras": [
+   "candles"
+  ]
+ }
 }
