@@ -108,7 +108,9 @@ class Px:
         s.br = fbm(np.stack([s.U * k * 2.4, s.V * k * 0.62], -1), s.seed, 2)
         s.grain = noise(np.stack([s.U * 190, s.V * 70], -1), s.seed + 5)
         s.lo = fbm(s.P * 5.5, s.seed + 9, 2)
-        k_ = part.mat['k']
+        k_ = part.mat['k']; am = part.opt.get('aomin')
+        if am:  # 움직이면 드러나는 이음매에는 그늘을 옅게 굽는다
+            s.ao = am + (1 - am) * s.ao; s.cav = am + (1 - am) * s.cav
         if hasattr(part, 'H'):  # 소품: 모서리 빛을 줄이고, 여러 번 옮겨 쓰는 부품은 자리에 상관없이 고르게 밝힌다
             s.conv = s.conv * (0.45 if k_ == 'metal' else 0.8)
             if getattr(part, 'first', False):

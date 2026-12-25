@@ -21,7 +21,10 @@ export const ATTACK: Record<Style, Swing[]> = {
 const STYLES: Record<string, Style> = { great: 'heavy', axe: 'heavy', hammer: 'heavy', anchor: 'heavy', scythe: 'heavy', spear: 'thrust', halberd: 'thrust', fork: 'thrust', dagger: 'dual', claw: 'dual', sickle: 'dual', bow: 'bow', crossbow: 'gun', staff: 'cast', wand: 'cast', book: 'cast', lute: 'cast', lantern: 'cast', torch: 'cast', bell: 'cast', censer: 'cast' };
 export const styleOf = (d: MonsterDef): Style => (d.look.rig === 'floater' ? 'cast' : d.look.rig === 'quad' ? 'body' : d.look.rig === 'critter' ? (d.role === 'mage' || d.role === 'healer' ? 'cast' : 'body') : STYLES[d.look.weapon ?? ''] ?? 'slash');
 /** 리그가 가진 클립으로 바꾼다. 떠다니거나 작은 몸은 마법 동작이 몸통 동작이다. */
-export const clipFor = (d: MonsterDef, c: string) => (d.look.rig === 'critter' && c.startsWith('cast') ? 'body2' : c);
+export const clipFor = (d: MonsterDef, c: string) => {
+  const st = styleOf(d), big = st === 'heavy' || st === 'slash' || st === 'thrust'; if (d.look.rig === 'critter') return c.startsWith('cast') ? 'body2' : c;
+  if ((c === 'cast1' || c === 'cast2') && st !== 'cast') return st === 'bow' || st === 'gun' ? `${st}1` : `${st}2`; if (c === 'slam' && big) return 'heavy3'; return c === 'heavy3' && !big ? 'slam' : c;
+};
 
 export type StatusK = 'burn' | 'slow' | 'stun' | 'poison' | 'weak' | 'rally' | 'invuln';
 export interface Status { t: number; v: number; tick?: number; src?: Unit }

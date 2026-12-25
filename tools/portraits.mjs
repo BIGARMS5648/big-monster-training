@@ -1,0 +1,6 @@
+// 초상화 한 장과 배경 그림들을 찍어 public/ui에 저장한다: node tools/portraits.mjs http://127.0.0.1:5199 [scenes]
+import { createRequire } from 'node:module'; import { writeFileSync } from 'node:fs';
+const { chromium } = createRequire('/tmp/x.js')('playwright'), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1800, height: 1600 } });
+p.on('pageerror', (e) => console.log('ERR', e.stack.slice(0, 400))); const sc = process.argv[3] === 'scenes'; await p.goto(process.argv[2] + (sc ? '/scenes.html' + (process.argv[4] ? '?t=' + process.argv[4] : '') : '/portraits.html')); await p.waitForFunction(() => document.title === 'done', null, { timeout: 20000 });
+if (sc) { const o = await p.evaluate(() => window.out); for (const [k, u] of Object.entries(o)) { writeFileSync(`public/ui/bg_${k}.webp`, Buffer.from(u.split(',')[1], 'base64')); console.log(k, Math.round(u.length * 0.75 / 1024), 'KB'); } await b.close(); process.exit(0); }
+const u = await p.evaluate(() => document.querySelector('canvas').toDataURL('image/webp', 0.86)); writeFileSync('public/ui/portraits.webp', Buffer.from(u.split(',')[1], 'base64')); console.log('초상화', Math.round(u.length * 0.75 / 1024), 'KB'); await b.close();

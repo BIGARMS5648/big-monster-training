@@ -34,7 +34,7 @@ def quad(c):
     S = Sculpt([e((0, -.17, y0 + .020), (W * 1.02, .200, W * 1.05)), e((0, .04, y0 + .012), (W * be, .240, W * be)), e((0, .24, y0 + .012), (W * .98, .170, W * .98)), e((W * .55, .23, y0 - .03), (W * .52, .115, W * .72)), e((-W * .55, .23, y0 - .03), (W * .52, .115, W * .72)), e((W * .58, -.20, y0 - .01), (W * .48, .10, W * .66)), e((-W * .58, -.20, y0 - .01), (W * .48, .10, W * .66)), e((0, -.30, y0 + .07), (W * .66, .110, W * .70))], .016, 6)
     S.crease([(W * .55, -.06, y0 + W * .62), (W * .95, -.05, y0), (W * .60, -.06, y0 - W * .6)], .022, .006); ax = lambda y: y0 + .015 + .0 * np.asarray(y, float); c.tq = Q = S.row(ax, -.385, .375); S.drop(); c.yb = (-.385, .375)
     belly = lambda px: smooth(-.30, -.72, px.N[:, 2]); wb = lambda V, uv: {'hips': smooth(.06, .20, V[:, 1]), 'spine': np.clip(1 - np.abs((V[:, 1] - .03) / .13), 0, 1) ** .6, 'chest': smooth(-.0, -.15, V[:, 1])}
-    c.new('body', wb, dens=1.0, belly=belly, cell=.058 * (1 if c.L['scale'] < 3 else .8), stroke=14).surface(lambda U, V: Q.at((U - .5) * TAU, lerp(.375, -.385, V)), 24, 14, closed=True, p0=True, p1=True, flip=True)
+    c.new('body', wb, dens=1.0, belly=belly, cell=.058 * (1 if c.L['scale'] < 3 else .8), stroke=14, aomin=.66).surface(lambda U, V: Q.at((U - .5) * TAU, lerp(.375, -.385, V)), 24, 14, closed=True, p0=True, p1=True, flip=True)
     nk = [A(0, -.20, y0 + W * .25), lerp(A(0, -.28, y0 + W * .55), hd, .45) + A(0, .01, .01), hd + A(0, -.02, 0)]; c.new('body', along(['chest', 'neck'], [.45], .25), dens=.95, belly=lambda px: smooth(.05, -.55, px.N[:, 1]) if not hoof else smooth(-.2, -.8, px.N[:, 1])).tube(nk, [(W * .84, W * .90), (W * (.72 if not hoof else .52), W * (.74 if not hoof else .60)), (c.R * .66, c.R * .62)], nu=14, nv=6, cap0=False, cap1=False)
     fur = c.T['body']['k'] == 'fur'; f = c.R; head(c, snout=bd.snout_shape(sn), nu=38, nv=26, nose=0, cheek=.4, belly=lambda px: np.clip((-(px.P[:, 2] - c.hc[2]) / f - .22) * 5, 0, 1) * (px.P[:, 1] < c.hc[1] + f * .5), cell=.050)
     bd.snout_parts(c, sn)
@@ -44,10 +44,14 @@ def quad(c):
         ears(c, L['ears'])
     if L.get('horns'):
         horns(c, L['horns'])
-    r = W * (.40 if not hoof else .30); o = dict(mirror=True, dens=.9, cell=.045); k2 = 1.16
+    r = W * (.40 if not hoof else .30); o = dict(mirror=True, dens=.9, cell=.045, aomin=.74); k2 = 1.16
     for P, (a, b, h), k in ((s_arm, ('armL', 'foreL', 'handL'), 1.0), (s_leg, ('legL', 'shinL', 'footL'), k2)):
         hind = h == 'footL'; rr = r * k; lo = P[2]; thin = .62 if not hoof else .46; pts = [P[0] + A(-W * .10, 0, .05), lerp(P[0], P[1], .48) + A(W * .04, 0, 0), P[1], lerp(P[1], P[2], .5), P[2]] + ([] if not hind else [A(lo[0], lo[1] - .012, .055)]); R_ = [(rr * 1.10, rr * 1.50), (rr * 1.12, rr * 1.42), (rr * .84, rr * .98), (rr * .70, rr * .74), (rr * thin, rr * thin)] + ([] if not hind else [(rr * thin * .95, rr * thin)])
-        c.new('body', along([a, b] + ([h] if hind else []), [.44] + ([.80] if hind else []), .08), **o).tube(pts, R_, nu=11, nv=10, cap1=False, round0=.05)
+        base = along([a, b] + ([h] if hind else []), [.44] + ([.80] if hind else []), .08); tr = 'hips' if hind else 'chest'
+
+        def wl(V_, vu, base=base, tr=tr):  # 다리 뿌리는 몸통에 반쯤 붙여 이음매가 벌어지지 않게 한다
+            q = base(V_, vu); k_ = .62 * (1 - smooth(.04, .34, vu[:, 1])); q = {n: np.asarray(x) * (1 - k_) for n, x in q.items()}; q[tr] = q.get(tr, 0) + k_; return q
+        c.new('body', wl, **o).tube(pts, R_, nu=11, nv=10, cap1=False, round0=.05)
         py = lo[1] - (.0 if not hind else .012); px_ = lo[0]
         if hoof:
             c.new('leather', h, mirror=True, dens=1).tube([(px_, py - .004, .0), (px_, py, .055), (px_, py + .004, .085)], [(.047, .056), (.040, .046), (.034, .038)], nu=10, nv=3, cap1=False)
