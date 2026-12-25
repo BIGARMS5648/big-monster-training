@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { makeLoader } from './loader';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { Animator, type Meta } from './anim';
 
 interface Proto { scene: THREE.Object3D; clips: THREE.AnimationClip[]; meta: Meta; tex: THREE.Texture; geom: THREE.BufferGeometry; used: number }
-const protos = new Map<string, Proto>(), wait = new Map<string, Promise<Proto>>(), loader = new GLTFLoader();
+const protos = new Map<string, Proto>(), wait = new Map<string, Promise<Proto>>(), loader = makeLoader();
 /** 화면이 바뀌어 상대 경로가 달라져도 같은 곳을 찾도록 문서 위치를 기준으로 삼는다. */
 export const assetUrl = (p: string) => new URL(`${import.meta.env.BASE_URL}${p}`, document.baseURI).href;
 

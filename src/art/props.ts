@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { makeLoader } from './loader';
 import { assetUrl } from './model';
 
 /** 블렌더에서 만든 지역별 소품 묶음. 메시 여러 개가 그림 한 장을 나눠 쓴다. */
 export interface PropSet { tex: THREE.Texture; geo: Record<string, THREE.BufferGeometry[]> }
 /** 자기 묶음 없이 다른 지역 것을 함께 쓰는 곳 */
 export const SHARE: Record<string, string> = { tower: 'castle', cathedral: 'abbey' };
-const sets = new Map<string, PropSet>(), wait = new Map<string, Promise<PropSet>>(), loader = new GLTFLoader();
+const sets = new Map<string, PropSet>(), wait = new Map<string, Promise<PropSet>>(), loader = makeLoader();
 export const TALL: Record<string, number> = { tree: 3.6, pine: 4, windmill: 5.5, house: 3.3, abbeywall: 4.2, pillar: 3, arch: 3.6, statue: 2.2, castlewall: 3.6, candlegiant: 4.4, mast: 4.5, lighthouse: 5.6, spire: 4.4, support: 3, forge: 4, watchtower: 5, stand: 2.9, bannerpole: 3, scarecrow: 2.1, boat: 1.6, waxmite: 1.6 };
 
 function load(id: string): Promise<PropSet> {
