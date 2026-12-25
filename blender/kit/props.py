@@ -589,15 +589,15 @@ def gatewax(g):
 
 
 def gateseal(g):
-    seal(g, (0, 0, 0), .5)
+    seal(g, (0, 0, 0), .5, nu=52)
 
 
-def seal(g, c, R, m=None):
+def seal(g, c, R, m=None, nu=22):
     """밀랍 봉인: 눌린 가장자리와 가운데 촛불 문양."""
     red = m or dict(k='wax', c='#c8362c', c2='#ffc0a8'); q = g.u(0, 6); B = M(*c, 90, 0, 0)
     def rel(u, v, co):
         P = (np.array(B.inverted()) @ np.c_[co, np.ones(len(co))].T).T[:, :3]; return 0 * u
-    g.lathe(red, (0, 0, 0), [(R * .90, -.04), (R * 1.08, .01), (R * 1.04, .09), (R * .86, .115), (R * .78, .075), (.001, .075)], 22, fn=lambda a, v: 1 + (.035 * np.sin(a * 5 + q) + .03 * np.sin(a * 9 + 1)) * (v < .75), dens=1.4).xf(B); g.lathe(red, (0, 0, .07), [(R * .66, 0), (R * .64, .022), (R * .59, .022), (R * .57, 0)], 20, dens=1).xf(B)
+    g.lathe(red, (0, 0, 0), [(R * .90, -.04), (R * 1.08, .01), (R * 1.04, .09), (R * .86, .115), (R * .78, .075), (.001, .075)], nu, fn=lambda a, v: 1 + (.035 * np.sin(a * 5 + q) + .03 * np.sin(a * 9 + 1)) * (v < .75), dens=1.4).xf(B); g.lathe(red, (0, 0, .07), [(R * .66, 0), (R * .64, .022), (R * .59, .022), (R * .57, 0)], nu - 2, dens=1).xf(B)
     P = [(0, -.30), (.13, -.20), (.17, -.04), (.10, .12), (.02, .30), (-.05, .14), (-.15, .02), (-.17, -.10), (-.11, -.23)]; g.new(red, dens=1.4).prism([(x * R * 1.4, y * R * 1.4) for x, y in P], .035, origin=(0, 0, .085), X=(1, 0, 0), Y=(0, 1, 0), bevel=.012).xf(B)
     for i in range(12):
         a = i / 12 * TAU; g.new(red, dens=.6).ell((math.cos(a) * R * .49, math.sin(a) * R * .49, .08), (.016, .016, .014), 5, 4).xf(B)

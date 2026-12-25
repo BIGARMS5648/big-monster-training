@@ -51,7 +51,7 @@ export class Stage {
   }
   resize(w: number, h: number) { this.w = w; this.h = h; this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   private aim() {
-    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), asp = this.w / this.h, put = (dist: number, y: number, ly: number, side = 0) => { const pull = asp < 0.8 ? 1.62 : asp < 1.2 ? 1.25 : 1; this.to.set(this.o.x, ly, this.o.z); this.posTo.set(this.o.x + s * dist * pull + c * side, y * (0.6 + 0.4 * pull), this.o.z + c * dist * pull - s * side); };
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), asp = this.w / this.h, put = (dist: number, y: number, ly: number, side = 0) => { const pull = asp < 0.8 ? (this.shot.k === 'team' ? 1.95 : 1.62) : asp < 1.2 ? 1.25 : 1; this.to.set(this.o.x, ly, this.o.z); this.posTo.set(this.o.x + s * dist * pull + c * side, y * (0.6 + 0.4 * pull), this.o.z + c * dist * pull - s * side); };
     if (this.shot.k === 'team') { const H = Math.max(1.5, ...this.actors.map((a) => a.m.height)); put(5.6 + H * 1.35, 1.9 + H * 0.28, H * 0.44); } else if (this.shot.k === 'far') put(13, 4.6, 1.6, -2); else if (this.shot.k === 'seal') put(5.2, 1.5, 1.15); else { const m = this.solo?.m, H = clamp(m?.height ?? 1.4, 1.1, 5); put(2.6 + H * 2.35, 0.7 + H * 0.62, 0.12 + H * 0.52); }
   }
   frame(dt: number) {
