@@ -53,10 +53,14 @@ python3.13 -m venv .venv-blender && .venv-blender/bin/pip install bpy==5.3.1 num
 | `python blender/make.py sheet 이름 그림.png [동작,동작]` | 동작을 한 장에 늘어놓아 본다 |
 | `python blender/make.py props 묶음 [크기] [미리보기.png] [이름,이름]` | 소품 묶음을 만든다. 이름을 주면 미리보기만 한다 |
 
-생김새는 `src/data/monsters.ts`의 `look`과 `blender/tweaks.json`이 정한다. 동작은 `kit/clips.py`에 있다.
+생김새는 `src/data/monsters.ts`의 `look`과 `blender/tweaks.json`이 정한다. 싸우지 않고 이야기에만 나오는 사람은 `blender/story.json`에 적는다. 동작은 `kit/clips.py`에 있다.
+
+얼굴 규칙: 머리는 몸의 절반 가까이 크게, 눈은 얼굴 아래쪽에 크고 넓게, 코와 입은 작게, 볼은 둥글게 한다. 눈과 입은 입체로 파지 않고 얼굴 판에 그림으로 그린다(`kit/face.py`). 머리카락은 두꺼운 타래를 겹쳐 얼굴을 감싼다(`kit/chibi.py`).
+게임 안에서는 먹선(뒤집은 껍질, `src/art/model.ts`의 `inkMaterial`)과 단이 진 빛을 더한다. 낮은 화질에서는 먹선을 뺀다.
 
 ## 그림과 글꼴
-개발 서버를 켜고 `node tools/portraits.mjs http://127.0.0.1:5173`으로 초상화를, 뒤에 `scenes`를 붙여 배경 그림을 다시 찍는다.
+개발 서버를 켜고 `node tools/portraits.mjs http://127.0.0.1:5173`으로 초상화를, 뒤에 `scenes`를 붙여 배경 그림을, `big`을 붙여 이야기 장면의 큰 인물 그림을 다시 찍는다. 모델을 바꾸면 셋 다 다시 찍는다.
+단추, 창틀, 카드 테두리, 아이콘도 블렌더로 만든다. `python blender/ui/frames.py all`, `python blender/ui/icons.py all`, `python blender/ui/pack.py` 순서로 돌리면 `src/ui/img`에 저장된다. 로고와 결과 제목은 Hahmlet 굵은 글꼴에서 획 겹침을 없앤 `logo.ttf`가 `TMPD` 폴더에 있어야 한다.
 화면 문구를 바꾸면 `python3 tools/fonts.py <node_modules>`로 부분 글꼴을 다시 만든다. 빠진 글자는 기기 글꼴로 나온다.
 
 ## 밸런스 확인
@@ -73,5 +77,14 @@ python3.13 -m venv .venv-blender && .venv-blender/bin/pip install bpy==5.3.1 num
 적의 세기는 `src/data/stages.ts`의 `gauge`와 `mobMul`에서 고친다.
 
 ## 화면 정체성
-채색 필사본에서 가져온 청금석 파랑, 주홍 밀랍, 금박, 공작석 초록. 화면마다 가장 중요한 행동 하나만 밀랍 인장 모양 단추로 만든다.
-제목은 Hahmlet, 본문은 IBM Plex Sans KR. 가로 화면을 먼저 생각하되 세로에서도 모두 쓸 수 있어야 한다.
+이야기책처럼 양피지 창에 금테와 파란 리본을 두른다. 단추는 사탕처럼 볼록하다.
+
+| 단추 | 뜻 |
+|---|---|
+| 붉은 큰 단추 | 화면마다 하나뿐인 가장 중요한 행동 |
+| 파랑, 초록, 금색 | 보통 행동, 받기와 확인, 재화를 쓰는 행동 |
+| 크림색 | 취소, 나가기 |
+| 회색 | 지금은 누를 수 없음. 다른 뜻으로 쓰지 않는다 |
+
+제목, 숫자, 단추는 Jua, 본문은 IBM Plex Sans KR. 로고 그림만 Hahmlet이다. 가로 화면을 먼저 생각하되 세로에서도 모두 쓸 수 있어야 한다.
+화면을 고치면 1280×720, 390×844, 844×390에서 모두 찍어 보고, 얼굴이 가리거나 글자가 잘리는 곳이 없을 때까지 고친다.

@@ -23,4 +23,4 @@ npm run dev
 | 친구 부르기 | 오른쪽 위 둥근 단추 | F |
 | 자동, 속도 | 오른쪽 위 | T, R |
 
-설계와 제작 방법은 [docs/DESIGN.md](docs/DESIGN.md)에 있습니다. 글꼴은 Hahmlet과 IBM Plex Sans KR(SIL Open Font License 1.1)입니다.
+설계와 제작 방법은 [docs/DESIGN.md](docs/DESIGN.md)에 있습니다. 글꼴은 Jua, IBM Plex Sans KR, Hahmlet(SIL Open Font License 1.1)입니다.

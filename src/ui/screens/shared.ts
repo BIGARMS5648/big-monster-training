@@ -9,13 +9,15 @@ export const ELNAME = (e: Element) => EL[e].name;
 /** 적의 세기를 지금 팀과 같은 잣대의 전투력으로 바꾼다. */
 export const recPower = (a: App, g: number) => Math.round((a.G.teamPower() / Math.max(0.1, a.G.teamGauge())) * g);
 export function fit(a: App, g: number) { const k = a.G.teamGauge() / g; return k >= 0.95 ? { c: 'good', t: '할 만합니다' } : k >= 0.72 ? { c: 'gold', t: '빠듯합니다' } : { c: 'bad', t: '위험합니다' }; }
-export const recLine = (a: App, g: number) => { const f = fit(a, g); return h('p', `권장 전투력 ${num(recPower(a, g))} `, h('b', { class: f.c }, f.t)); };
+export const recLine = (a: App, g: number) => { const f = fit(a, g); return h('.in.row', { style: 'justify-content:center;gap:.3rem .8rem;padding:.4rem .8rem' }, h('span', '권장 전투력'), h('h3', num(recPower(a, g))), h('b', { class: f.c }, f.t)); };
+/** 속성 빛깔 둥근 테에 담은 기술 그림 */
+export const skIcon = (k: string, e: Element) => h(`span.sg.e-${e}`, icon(k));
 export const stageGauge = gauge;
-export const teamStrip = (a: App) => h('.slots', { style: 'max-width:16rem' }, a.G.s.team.map((u) => { const m = a.G.mon(u); return m ? monTile(m, { click: () => a.go('mons') }) : emptyTile('빈자리', () => a.go('mons')); }));
+export const teamStrip = (a: App) => h('.slots', { style: 'width:min(19rem,100%);margin:0 auto' }, a.G.s.team.map((u) => { const m = a.G.mon(u); return m ? monTile(m, { click: () => a.go('mons') }) : emptyTile('빈자리', () => a.go('mons')); }));
 /** 함께 갈 친구 고르기. 고른 번호를 p.friend에 남긴다. */
 export function friendPick(a: App, p: { friend?: number }) {
   const F = a.G.s.friends, order = F.map((_, i) => i).sort((x, y) => +a.G.friendReady(F[y]) - +a.G.friendReady(F[x]) || a.G.friendLv(F[y]) * MON[F[y].id].star - a.G.friendLv(F[x]) * MON[F[x].id].star); if (p.friend === undefined || (p.friend >= 0 && !a.G.friendReady(F[p.friend]))) p.friend = a.G.friendReady(F[order[0]]) ? order[0] : -1;
-  const box = h('.pick', { 'data-sc': 'friend' }), draw = () => { box.replaceChildren(...order.map((i) => { const f = F[i], ok = a.G.friendReady(f), wait = Math.ceil((15 * 60e3 - (a.G.now() - f.used)) / 60e3); return monTile({ id: f.id, lv: a.G.friendLv(f) }, { on: p.friend === i, dim: !ok, badge: ok ? undefined : `${wait}분 뒤`, click: () => { if (!ok) return a.toast('방금 함께 싸운 친구입니다. 조금 쉬게 해 주세요.'); p.friend = p.friend === i ? -1 : i; draw(); } }); })); lab.textContent = p.friend! >= 0 ? `함께 갈 친구: ${F[p.friend!].name}` : '친구 없이 가기'; }, lab = h('b'); draw(); return h('div', lab, box);
+  const box = h('.pick', { 'data-sc': 'friend' }), draw = () => { box.replaceChildren(...order.map((i) => { const f = F[i], ok = a.G.friendReady(f), wait = Math.ceil((15 * 60e3 - (a.G.now() - f.used)) / 60e3); return monTile({ id: f.id, lv: a.G.friendLv(f) }, { on: p.friend === i, dim: !ok, badge: ok ? undefined : `${wait}분 뒤`, click: () => { if (!ok) return a.toast('방금 함께 싸운 친구입니다. 조금 쉬게 해 주세요.'); p.friend = p.friend === i ? -1 : i; draw(); } }); })); lab.textContent = p.friend! >= 0 ? `함께 갈 친구: ${F[p.friend!].name}` : '친구 없이 가기'; }, lab = h('h3'); draw(); return h('div', lab, box);
 }
 const AIL: Record<string, string> = { burn: '화상', slow: '둔화', stun: '기절', poison: '중독', weak: '약화' };
 export function skillText(k: SkillDef) {
@@ -25,4 +27,4 @@ const PK: Record<string, string> = { atk: '공격력', hp: '체력', def: '피�
 export const passiveText = (p: Passive) => `${p.team ? '팀 모두의 ' : ''}${PK[p.k]} ${pct(p.v, p.v < 0.02 ? 1 : 0)}`;
 export const sortMons = (l: Owned[], by: string) => [...l].sort((a, b) => (by === 'new' ? b.born - a.born || b.uid - a.uid : by === 'lv' ? b.lv - a.lv || MON[b.id].star - MON[a.id].star : MON[b.id].star - MON[a.id].star || b.enh - a.enh || b.lv - a.lv || a.id.localeCompare(b.id)));
 export const els: Element[] = ['fire', 'water', 'wood', 'light', 'dark'];
-export const elFilter = (cur: string, f: (k: string) => void) => h('.seg', { role: 'group', 'aria-label': '속성 거르기' }, h('button', { 'aria-pressed': String(!cur), onclick: () => f('') }, '전체'), els.map((e) => { const i = icon(e); i.style.color = EL[e].c; return h('button', { 'aria-pressed': String(cur === e), 'aria-label': EL[e].name, title: EL[e].name, style: 'padding:.4rem .6rem', onclick: () => f(e) }, i); }));
+export const elFilter = (cur: string, f: (k: string) => void) => h('.seg', { role: 'group', 'aria-label': '속성 거르기' }, h('button', { 'aria-pressed': String(!cur), onclick: () => f('') }, '전체'), els.map((e) => h('button', { 'aria-pressed': String(cur === e), 'aria-label': EL[e].name, title: EL[e].name, style: 'padding:.1rem .45rem', onclick: () => f(e) }, icon(e))));

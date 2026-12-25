@@ -4,6 +4,10 @@ import { ROLE_MUL, Stats } from '../logic/stats';
 import type { MobMul } from '../battle/sim';
 
 export interface Region { id: string; name: string; sub: string; boss: string; mobs: string[]; elites: string[]; intro: [string, string][]; outro: [string, string][]; stages: string[]; tint: string }
+/** 싸우지 않고 이야기에만 나오는 사람. 초상화는 몬스터 뒤에 붙는다. */
+export const STORY = ['ordo'];
+/** 말하는 이의 이름과 그림. 큰 그림은 public/ui/st_<id>.webp에 있다. */
+export const SPEAKER: Record<string, string> = { 오드: 'ordo', '종지기 오토': 'bellwarden', 레비아테: 'leviatte', '무쇠 마르타': 'ironmarta', 잿빛갈기: 'graymane', '사슴 수도원장': 'stagprior', '촛농 왕': 'candleking' };
 /** 등장인물: 봉인사 스승 '오드'와 지역 인물들. 대사는 [말하는 이, 내용]. */
 export const REGIONS: Region[] = [
   { id: 'wheat', name: '황금 밀밭 변경', sub: '바람이 멈춘 풍차 마을', boss: 'threshking', tint: '#e0a83a', mobs: ['hayrat', 'thornpup', 'mandrop', 'knobbin'], elites: ['mossback', 'squirebun'], stages: ['울타리 너머', '쥐가 끓는 헛간', '기운 풍차', '마른 우물길', '수확제 광장', '짚단 미로', '까마귀 언덕', '불탄 곳간', '달빛 이랑', '타작왕의 마당'],
