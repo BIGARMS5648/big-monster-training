@@ -31,7 +31,7 @@ export class Unit {
   clip = 'idle'; clipSeq = 0; clipDur = 0; act: Act | null = null; cd = [0, 0]; combo = 0; comboT = 0; atkGap = 0; st: Partial<Record<StatusK, Status>> = {};
   poise = 0; poiseMax = 0; kx = 0; kz = 0; target: Unit | null = null; think = 0; life = Infinity; aggro = false; style: Style; rad: number; scale: number; spawnT = 0; dmgDone = 0; phase = 0; pat = 0; hitBy = 0; swing = 0;
   constructor(public id: number, public def: MonsterDef, public stats: Stats, public team: 0 | 1, public opt: { boss?: boolean; elite?: boolean; mob?: boolean; friend?: boolean; lv: number; uid?: number }) {
-    this.hp = stats.hp; this.style = styleOf(def); this.scale = (def.look.scale ?? 1) * (opt.elite ? 1.45 : 1); this.rad = clamp(0.32 * this.scale, 0.3, 1.5); if (opt.boss) this.poise = this.poiseMax = stats.hp * 0.3;
+    this.hp = stats.hp; this.style = styleOf(def); this.scale = (def.look.scale ?? 1) * (opt.elite ? 1.45 : 1); this.rad = clamp((opt.boss ? 0.46 : 0.32) * this.scale, 0.3, 1.9); if (opt.boss) this.poise = this.poiseMax = stats.hp * 0.3;
   }
   get alive() { return !this.dead && !this.out; }
   get stunned() { return !!this.st.stun; }
@@ -67,7 +67,7 @@ export class Sim {
 
   /* ── 진행 ── */
   step(dt: number) {
-    if (this.over > 1.2) return; this.t += dt; if (this.over) this.over += dt;
+    if (this.over > 9) return; this.t += dt; if (this.over) this.over += dt;
     if (!this.over) this.progress(dt);
     for (const s of this.sides) if (s) this.sideStep(s, dt);
     for (const u of this.units) this.unitStep(u, dt);
@@ -79,7 +79,7 @@ export class Sim {
   nearest(u: Unit, max = 99, cone = 0) {
     let b: Unit | null = null, bd = max; for (const f of this.units) { if (f.team === u.team || !f.alive || f.spawnT > 0) continue; let d = dist(u.x, u.z, f.x, f.z) - f.rad; if (cone) d += Math.abs(angDiff(u.yaw, Math.atan2(f.x - u.x, f.z - u.z))) * cone; if (d < bd) { bd = d; b = f; } } return b;
   }
-  private finish(win: boolean) { if (this.over) return; this.over = 0.001; this.win = win; this.emit({ e: 'end', win }); if (win) for (const m of this.mates(0)) if (!m.act) m.play('win'); }
+  private finish(win: boolean) { if (this.over) return; this.over = 0.001; this.win = win; for (const z of this.zones) z.dead = true; for (const p of this.projs) p.dead = true; this.emit({ e: 'end', win }); if (win) for (const m of this.mates(0)) if (!m.act) m.play('win'); }
   private progress(dt: number) {
     const L = this.level, mobs = this.units.some((u) => u.team === 1 && u.opt.mob && !u.dead);
     if (this.timeLimit && this.t >= this.timeLimit) return this.finish(this.sides[1] ? this.hpFrac(0) > this.hpFrac(1) : false);

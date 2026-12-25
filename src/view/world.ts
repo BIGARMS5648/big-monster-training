@@ -67,7 +67,7 @@ export class World {
     const m = new THREE.Mesh(g, this.flow); m.position.set(cx, lo.y, cz); this.root.add(m); this.own.push(g, this.flow);
   }
   private medallions() {
-    const [, a, b] = this.th.ground[1], t = cached(`med:${this.theme}`, () => paintMedallion(a, this.th.tiles[8].split(' ')[0], 5)), mat = new THREE.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, opacity: 0.8 }); void b; this.own.push(mat);
+    const [, a, b] = this.th.ground[1], t = cached(`med:${this.theme}`, () => paintMedallion(a, b, 5)), mat = new THREE.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, opacity: 0.62 }); this.own.push(mat);
     this.level.rooms.forEach((r, i) => { if (i && !r.boss && i !== this.level.rooms.length - 1) return; const s = i === 0 && this.level.rooms.length > 1 ? 2.2 : r.boss || this.level.rooms.length === 1 ? 5.4 : 2.9, g = new THREE.CircleGeometry(s, 40).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, mat); m.position.set(r.x, 0.035, r.z); m.rotation.y = i * 1.3; m.receiveShadow = true; m.renderOrder = 1; this.root.add(m); this.own.push(g); });
   }
   private scatter(den: number) {

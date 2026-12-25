@@ -60,7 +60,7 @@ interface Live { m: THREE.Mesh; t: number; dur: number; upd: (k: number, m: THRE
 export type Pal = { hi: string; c: string; lo: string; sub: string };
 
 export class Fx {
-  root = new THREE.Group(); private ps: P[] = []; private sp: Sprites; private dg: Sprites; private nums: { x: number; y: number; z: number; s: string; words: number[]; t: number; dur: number; size: number; c: number[]; dx: number; kind: number }[] = []; private live: Live[] = []; private strand = strandTex(); private pools: Record<string, THREE.Mesh[]> = {}; time = 0; low = false;
+  root = new THREE.Group(); private ps: P[] = []; private sp: Sprites; private dg: Sprites; private numK = 0; private nums: { x: number; y: number; z: number; s: string; words: number[]; t: number; dur: number; size: number; c: number[]; dx: number; kind: number }[] = []; private live: Live[] = []; private strand = strandTex(); private pools: Record<string, THREE.Mesh[]> = {}; time = 0; low = false;
   private spikeMat: Record<string, THREE.Material> = {}; private spikeGeo: Record<string, THREE.BufferGeometry> = {}; private quad = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); private cyl = new THREE.CylinderGeometry(1, 1, 1, 18, 1, true).translate(0, 0.5, 0); private arcs = new Map<number, THREE.BufferGeometry>(); private sph = new THREE.SphereGeometry(1, 20, 14);
   constructor() { this.sp = new Sprites(1500, fxAtlas(), VS_P, FS_P, 20); this.dg = new Sprites(420, digitAtlas(), VS_D, FS_D, 40, false); this.root.add(this.sp.mesh, this.dg.mesh); }
 
@@ -85,7 +85,7 @@ export class Fx {
   debris(x: number, z: number, n: number, c: string, k = 1) { this.emit({ cell: CELL.rock, n, at: [x, 0.2, z], spread: 0.4 * k, v: [1.5, 4.5 * k], up: [3, 7 * k], g: 17, drag: 0.6, life: [0.45, 0.85], s: [0.07, 0.17 * k], s1: 0.8, vr: 12, c, add: 0, floor: true }); }
 
   /* ── 숫자 ── */
-  number(x: number, y: number, z: number, v: string, o: { c?: string; size?: number; word?: number[]; kind?: number } = {}) { if (this.nums.length > 60) this.nums.shift(); this.nums.push({ x, y, z, s: v, words: o.word ?? [], t: 0, dur: o.kind === 1 ? 0.95 : 0.72, size: o.size ?? 0.05, c: C3(o.c ?? '#ffffff'), dx: (Math.random() - 0.5) * 1.5, kind: o.kind ?? 0 }); }
+  number(x: number, y: number, z: number, v: string, o: { c?: string; size?: number; word?: number[]; kind?: number } = {}) { if (this.nums.length > 60) this.nums.shift(); this.nums.push({ x, y: y + (this.numK++ % 4) * 0.2, z, s: v, words: o.word ?? [], t: 0, dur: o.kind === 1 ? 0.95 : 0.72, size: o.size ?? 0.05, c: C3(o.c ?? '#ffffff'), dx: (Math.random() - 0.5) * 1.5, kind: o.kind ?? 0 }); }
 
   /* ── 메시 이펙트 ── */
   private tint(p: Pal): Tint { return { c: { value: new THREE.Vector3(...C3(p.c)) }, hi: { value: new THREE.Vector3(...C3(p.hi)) }, lo: { value: new THREE.Vector3(...C3(p.lo)) } }; }
