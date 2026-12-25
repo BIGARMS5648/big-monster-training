@@ -40,7 +40,7 @@ export class World {
       s.uniforms.t0 = { value: T[0] }; s.uniforms.t1 = { value: T[1] }; s.uniforms.t2 = { value: T[2] };
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aW; varying vec3 vW,vP; varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=aW; vP=position; vUp=normal.y;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D t0,t1,t2; varying vec3 vW,vP; varying float vUp;').replace('#include <map_fragment>', `
-        vec2 q=vP.xz*.21; vec3 A=texture2D(t0,q).rgb,B=texture2D(t1,q*1.02).rgb; vec2 qs=mix(vec2((vP.x+vP.z)*.2,vP.y*.24),vP.xz*.17,smoothstep(.45,.8,vUp)); vec3 D=texture2D(t2,qs).rgb;
+        vec2 q=vP.xz*.21; vec3 A=texture2D(t0,q).rgb,B=texture2D(t1,q*1.02).rgb; vec3 D=mix(texture2D(t2,vec2((vP.x+vP.z)*.2,vP.y*.24)).rgb,texture2D(t2,vP.xz*.17).rgb,smoothstep(.45,.75,vUp));
         vec3 l=vec3(dot(A,vec3(.33)),dot(B,vec3(.33)),dot(D,vec3(.33))); vec3 w=vW*(.25+l); w=max(w-max(w.x,max(w.y,w.z))+.16,0.); w/=w.x+w.y+w.z; diffuseColor.rgb*=A*w.x+B*w.y+D*w.z;`);
     }; mat.customProgramCacheKey = () => 'ground';
     const me = new THREE.Mesh(g, mat); me.receiveShadow = true; this.root.add(me); this.own.push(g, mat);
@@ -70,8 +70,10 @@ export class World {
         const x = R.range(L.min[0] - 12, L.max[0] + 12), z = R.range(L.min[1] - 14, L.max[1] + 9), d = L.sdf(x, z); if (d < lo || d > hi) continue; const k = R.weighted(list), H = TALL[k] ?? 1, s = R.range(s0, s1), y = this.heightAt(x, z); if (th.low && y < th.low.y + 0.1 && !['post', 'boat', 'mast', 'rock', 'spire'].includes(k)) continue; if (k === 'boat' && (!th.low || y > th.low.y)) continue;
         if (H * s > 1.4) { let bad = false; for (let e = 0.5; e < H * s * 0.95; e += 0.7) if (L.sdf(x, z - e) < 0.25) { bad = true; break; } if (bad) continue; }
         const g = gap * (H > 2.5 ? 1.7 : 1); if (placed.some(([a, b, c]) => Math.hypot(a - x, b - z) < g + c)) continue; if (gap > 0.2) placed.push([x, z, gap * 0.5 * (H > 2.5 ? 1.6 : 1)]); if (L.gates.some((G) => Math.hypot(G.x - x, G.z - z) < 3.4 && gap > 0.2)) continue;
-        const wall = ['fence', 'house', 'windmill', 'castlewall', 'abbeywall', 'stand', 'wallbroken', 'forge', 'mast', 'lighthouse', 'bannerpole', 'arch', 'support', 'watchtower'].includes(k), yaw = wall ? this.inward(x, z) + (k === 'fence' ? 0 : R.range(-0.25, 0.25)) : R.range(0, 6.28), key = k + '|' + R.int(0, 2) % (set.geo[k]?.length ?? 1); if (!put.has(key)) put.set(key, []);
-        put.get(key)!.push(new THREE.Matrix4().compose(new THREE.Vector3(x, (k === 'boat' ? th.low!.y + 0.1 : y) - 0.04, z), q.setFromAxisAngle(up, yaw).clone(), new THREE.Vector3(s, s * R.range(0.92, 1.1), s)));
+        const wall = ['fence', 'house', 'windmill', 'castlewall', 'abbeywall', 'stand', 'wallbroken', 'forge', 'mast', 'lighthouse', 'bannerpole', 'arch', 'support', 'watchtower'].includes(k), yaw = wall ? this.inward(x, z) + (k === 'fence' ? 0 : R.range(-0.25, 0.25)) : R.range(0, 6.28), key = k + '|' + R.int(0, 2) % (set.geo[k]?.length ?? 1), ge = set.geo[k]?.[+key.split('|')[1]] as THREE.BufferGeometry | undefined; if (!put.has(key)) put.set(key, []);
+        // 비탈에서는 가장 낮은 쪽에 맞춰 묻어 아래쪽이 뜨지 않게 한다
+        let base = y; if (ge && !['tree', 'pine', 'tuft', 'flower'].includes(k)) { ge.boundingBox ?? ge.computeBoundingBox(); const b = ge.boundingBox!, f = Math.min(1.5, Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * 0.36) * s; for (const [i, j] of [[f, 0], [-f, 0], [0, f], [0, -f]]) base = Math.min(base, this.heightAt(x + i, z + j)); base += (y - base) * 0.12; }
+        put.get(key)!.push(new THREE.Matrix4().compose(new THREE.Vector3(x, (k === 'boat' ? th.low!.y + 0.1 : base) - 0.04, z), q.setFromAxisAngle(up, yaw).clone(), new THREE.Vector3(s, s * R.range(0.92, 1.1), s)));
       }
     };
     const D = (area / 100) * den; zone(th.tall, D * 60, 1.9, 8, 1.35, 0.95, 1.3); zone(th.mid, D * 60, 1.2, 6, 0.75, 0.85, 1.25); zone(th.near_, D * 110, 0.3, 1.6, 0.6, 0.85, 1.2); zone(th.inner, D * 5, -1.4, -0.6, 0.8, 0.75, 0.95); zone(th.clutter, D * 34, -7, 1.4, 0.12, 0.8, 1.35); zone(th.clutter, D * 60, -1.4, 1.4, 0.12, 0.9, 1.5);

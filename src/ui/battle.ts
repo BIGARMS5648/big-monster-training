@@ -11,7 +11,7 @@ import { bar, clock, elIcon, h, icon, monTile, portrait, seal } from './dom';
 
 const KEYS: Record<string, string> = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyJ: 'a', Space: 'a', KeyK: 's0', KeyL: 's1', KeyQ: 't0', KeyE: 't1', KeyF: 'f', KeyT: 'auto', KeyR: 'fast' };
 /** 첫 전투에서 한 가지씩 알려 준다 */
-const LESSON = [{ t: '화면 왼쪽을 누른 채 끌면 움직입니다. 키보드는 WASD입니다.', ok: 'move' }, { t: '붉은 단추로 공격하세요. 누르고 있으면 이어서 때립니다. 키보드는 J입니다.', ok: 'hit' }, { t: '파란 단추는 기술입니다. 쓰고 나면 잠시 기다려야 합니다. 키보드는 K와 L입니다.', ok: 'skill' }, { t: '왼쪽 위 동료를 누르면 교대합니다. 들어오면서 적에게 충격을 줍니다. 키보드는 Q와 E입니다.', ok: 'tag' }];
+const LESSON = [{ t: '화면 왼쪽을 누른 채 끌면 움직입니다. 키보드는 WASD입니다.', ok: 'move' }, { t: '바닥 화살표를 따라가 적을 만나면 붉은 단추로 공격하세요. 누르고 있으면 이어서 때립니다. 키보드는 J입니다.', ok: 'hit' }, { t: '금테 두른 둥근 단추는 기술입니다. 쓰고 나면 잠시 기다려야 합니다. 키보드는 K와 L입니다.', ok: 'skill' }, { t: '왼쪽 위 동료를 누르면 교대합니다. 들어오면서 적에게 충격을 줍니다. 키보드는 Q와 E입니다.', ok: 'tag' }];
 
 export class Battle {
   el: HTMLElement; view!: BattleView; private held = new Set<string>(); private stick = { x: 0, y: 0, id: -1, ox: 0, oy: 0 }; private over = false; private endT = 0; private set: (() => void)[] = []; private act = -1; private lesson = -1; private lessonN = 0; private hintEl: HTMLElement | null = null; private off: (() => void)[] = []; private mid = h('.tc0'); private alts = h('.alts'); private meBox = h('.me'); private actBox = h('.act'); private hurt = h('.hurt'); private paused: (() => void) | null = null; private live = false; private count = 0;

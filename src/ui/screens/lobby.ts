@@ -3,20 +3,31 @@ import { DIFF, REGIONS } from '../../data/stages';
 import { ELNAME } from './shared';
 import { ROLE } from '../../data/types';
 import { TIERS, tierOf } from '../../game/rewards';
-import { ATTEND, axpNeed } from '../../game/state';
+import { ATTEND, COST, QUESTS, axpNeed } from '../../game/state';
+import { enhMatChance, fuseCost, isMaxed } from '../../logic/growth';
 import { App, bg, lootRow, resBar } from '../app';
-import { Kid, bar, elIcon, h, icon, monTile, num, roleIcon, seal, stars } from '../dom';
+import { Kid, bar, elIcon, h, icon, josa, monTile, num, roleIcon, seal, stars } from '../dom';
 
 /** 모드가 열리는 시점: 처음부터 센 스테이지 수 */
 export const OPEN: Record<string, [number, string]> = { arena: [3, '1-3'], tower: [5, '1-5'], daily: [8, '1-8'], raid: [15, '2-5'] };
 export const isOpen = (a: App, k: string) => a.G.starsAt(OPEN[k][0] - 1) > 0;
 
+/** 지금 가장 도움이 되는 일 하나. 할 일이 없으면 다음 스테이지를 가리킨다. */
+function todo(a: App): { t: string; s: string; ic: string; f: () => void } | null {
+  const G = a.G, s = G.s, full = s.mons.filter((m) => isMaxed(m) && !m.lock && MON[m.id].star < 6), pair = full.find((m) => full.some((x) => x !== m && MON[x.id].star === MON[m.id].star)); if (!G.starsAt(0)) return null; const st = pair ? MON[pair.id].star : 0;
+  if (pair && s.gold >= fuseCost(st)) return { t: '합성할 수 있습니다', s: `다 키운 ${st}성 둘로 ${st + 1}성 만들기`, ic: 'merge', f: () => a.go('fusion', { a: pair.uid, b: full.find((x) => x !== pair && MON[x.id].star === st)!.uid }) };
+  if (G.badges().quest) return { t: '임무 보상이 있습니다', s: '받지 않은 보상 받기', ic: 'scroll', f: () => a.go('quests', { t: QUESTS.some((_, i) => G.questDone(i) && !s.qGot.includes(String(i))) || G.allQuest() ? 'day' : 'ach' }) };
+  if (s.wax >= COST.premium10 && s.mons.length < 190) return { t: '열 번 소환할 수 있습니다', s: '밀랍을 충분히 모았습니다', ic: 'wax', f: () => a.go('summon', {}) };
+  const e = G.teamMons().find((m) => m.enh < 5 && s.mons.filter((x) => G.canFeed(x) && MON[x.id].star <= MON[m.id].star && x.lv < 10 && enhMatChance(m, x) > 0.1).length >= 3); if (e) return { t: `${josa(MON[e.id].name, '을', '를')} 강화할 수 있습니다`, s: '쓰지 않는 몬스터를 재료로 쓰기', ic: 'flame', f: () => a.go('detail', { uid: e.uid, tab: 'enh' }) };
+  const bare = G.teamMons().find((m) => (['weapon', 'armor', 'charm'] as const).some((k) => !G.gearOf(m.uid).some((g) => g.slot === k) && s.gear.some((g) => g.slot === k && !g.on))); if (bare) return { t: `${MON[bare.id].name}의 장비 자리가 비었습니다`, s: '가방의 장비 끼우기', ic: 'weapon', f: () => a.go('detail', { uid: bare.uid, tab: 'gear' }) };
+  return null;
+}
 export function lobby(a: App) {
   const G = a.G, s = G.s, b = G.badges(), n = G.furthest(), d = Math.floor(n / 60), r = Math.floor((n % 60) / 10), i = n % 10, R = REGIONS[r], done = G.starsAt(179) > 0; void a.show3d({ k: 'team' }, a.portrait ? 0 : -0.1, a.portrait ? -0.12 : -0.01);
   const side = (k: string, ic: string, t: string, dot: boolean, f?: () => void) => h('button', { onclick: f ?? (() => a.go(k)) }, icon(ic), t, dot && h('i.dot')), gate = (k: string, bgk: string, t: string, sub: string, dot = false) => { const ok = isOpen(a, k); return h('button.gate', { class: ok ? '' : 'shut', style: `background-image:url("${bg(bgk)}")`, onclick: () => (ok ? a.go(k) : a.toast(`보통 ${OPEN[k][1]}을 클리어하면 열립니다`)) }, h('span', h('b', t), h('small', ok ? sub : `${OPEN[k][1]} 클리어 후 열림`)), ok && dot && h('i.dot')); };
   const el = h('.lobby', h('button.acct', { onclick: () => a.go('settings'), 'aria-label': '계정과 설정' }, h('span.lv', String(s.lv)), h('span', h('b', s.name), bar(s.xp / axpNeed(s.lv), 'xp'))), resBar(a, ['keys', 'gold', 'wax']),
     h('.side', side('attend', 'cal', '출석', b.attend, () => attend(a)), side('quests', 'scroll', '임무', b.quest), side('dex', 'book', '도감', b.dex), side('friends', 'friend', '친구', b.friend), side('shop', 'bag', '상점', false), side('settings', 'gear', '설정', false)),
-    h('.mid', h('span', `팀 전투력 ${num(G.teamPower())}`), h('button.btn.sm', { onclick: () => a.go('mons') }, '팀 편성')),
+    h('.mid', ((q) => q && h('button.todo', { onclick: q.f }, icon(q.ic, 'gold'), h('span', q.t, h('small', q.s))))(todo(a)), h('span', `팀 전투력 ${num(G.teamPower())}`), h('button.btn.sm', { onclick: () => a.go('mons') }, '팀 편성')),
     h('.play', h('button.gate.main', { style: `background-image:url("${bg(R.id)}")`, onclick: () => a.go('adventure', { d, r }) }, h('span', h('b', '모험'), h('small', done ? '모든 봉인을 되찾았습니다' : `다음: ${DIFF[d]} ${r + 1}-${i + 1} ${R.stages[i]}`))), gate('tower', 'tower', '무한의 탑', `최고 ${s.tower.best}층, ${s.tower.left}번 남음`), gate('arena', 'arena', '팀 대전', `${TIERS[tierOf(s.arena.pts)].name}, ${s.arena.left}번 남음`), gate('raid', 'cathedral', '레이드', `토벌 ${s.raid.lv}단계, ${s.raid.left}번 남음`), gate('daily', 'vault', '요일 던전', `오늘 ${G.openDungeons().length}곳 열림`)),
     h('nav.nav', side('mons', 'paw', '몬스터', false), side('gear', 'armor', '장비', false), side('fusion', 'merge', '합성', false), side('summon', 'wax', '소환', b.summon)));
   if (b.attend && n > 0 && !attended) { attended = true; window.setTimeout(() => { if (a.here?.k === 'lobby' && !a.battle && G.canAttend()) attend(a); }, 500); } return el;

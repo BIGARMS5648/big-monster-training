@@ -3,7 +3,7 @@ import { MON, PLAYABLE, byStar } from '../data/monsters';
 import { gauge, keyCost, stageNo } from '../data/stages';
 import { Element } from '../data/types';
 import { Banner, addXp, canFuse, canLimit, enhCost, enhance, fuseCost, fuseResult, gearChance, gearCost, gearSell, limitWax, monSell, summonOnce } from '../logic/growth';
-import { Stats, ownedStats, power, statsOf, teamBonus } from '../logic/stats';
+import { Stats, growth, ownedStats, power, statsOf, teamBonus } from '../logic/stats';
 import type { Gear, Owned, Slot } from '../logic/types';
 import { DUNGEONS, Dungeon, Loot, TIERS, noLoot, starWax, tierOf } from './rewards';
 
@@ -96,8 +96,9 @@ export class Game {
   }
 
   /* ── 친구 ── */
-  friendLv(f: Friend) { const g = gauge(this.furthest()) * f.k * 1.15, star = MON[f.id].star; const base = 1.5 ** (star - 1); return clamp(Math.round(1 + (g / base / 1.24 - 1) / 0.055), 3, 60); }
-  friendStats(f: Friend) { return statsOf(MON[f.id], this.friendLv(f), 3); }
+  friendLv(f: Friend) { const g = gauge(this.furthest()) * f.k * 1.15, star = MON[f.id].star; const base = 1.5 ** (star - 1); return clamp(Math.round(1 + (g / base / 1.24 - 1) / 0.055), 3, 50); }
+  /** 친구 레벨이 50을 넘어야 할 만큼 진행하면 남는 몫을 배율로 준다. */
+  friendStats(f: Friend) { const lv = this.friendLv(f), s = statsOf(MON[f.id], lv, 3), k = Math.max(1, (gauge(this.furthest()) * f.k * 1.15) / growth(MON[f.id].star, lv, 3)); s.atk *= k; s.hp *= k; return s; }
   friendReady(f: Friend) { return this.now() - f.used >= FRIEND_CD; }
   useFriend(i: number) { const f = this.s.friends[i]; if (!f) return; f.used = this.now(); this.s.fp += 10; this.quest('friend'); }
   sendFriend(i: number) { const f = this.s.friends[i], d = dayKey(this.now()); if (!f || f.sent === d) return false; f.sent = d; this.s.fp += 5; return true; }

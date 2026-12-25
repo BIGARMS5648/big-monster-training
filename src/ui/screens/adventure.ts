@@ -1,6 +1,6 @@
 import { MON } from '../../data/monsters';
 import { DIFF, REGIONS, gauge, keyCost, stageNo, stageRooms } from '../../data/stages';
-import { gearStar, stageGold, stageXp } from '../../game/rewards';
+import { starWax, gearStar, stageGold, stageXp } from '../../game/rewards';
 import { stageRun } from '../../game/run';
 import { Rng } from '../../core/math';
 import { App, Params, bg, head } from '../app';
@@ -24,7 +24,7 @@ function sheet(a: App, d: number, r: number, s: number) {
   const G = a.G, R = REGIONS[r], n = stageNo(d, r, s), rooms = stageRooms(d, r, s), ids = [...new Set(rooms.flatMap((x) => x.ids.flat().map((m) => m.id)))], key = keyCost(d, s), st = G.starsAt(n), pool = [...R.mobs, ...(d ? R.elites : [])].filter((id, i, l) => l.indexOf(id) === i && MON[id].star <= 2 + d + (s === 9 ? 1 : 0)), gs = Array.from({ length: 24 }, (_, i) => gearStar(n + (s === 9 ? 10 : 0), new Rng(i + 1))), p: { friend?: number } = {}; let close = () => {};
   const rep = h('button.btn.q.sm', { 'aria-pressed': 'false', onclick: () => { a.repeat = !a.repeat; upd(); } }), upd = () => { rep.replaceChildren(icon(a.repeat ? 'check' : 'auto'), a.repeat ? '계속 반복 켜짐' : '계속 반복'); rep.setAttribute('aria-pressed', String(a.repeat)); }; a.repeat = false; upd();
   close = a.modal((c) => h('div', h('.row', h('h2', `${r + 1}-${s + 1} ${R.stages[s]}`), h('span.dim', DIFF[d]), h('.sp'), stars(st, 3), h('button.ib', { onclick: c, 'aria-label': '닫기' }, icon('close'))),
-    h('.sc.col', h('.bd.two', { style: 'flex:none;gap:1.2rem' }, h('.col', recLine(a, gauge(n)), h('div', h('b', '만나는 적'), h('.foes', { style: 'margin-top:.4rem' }, ids.map((id) => monTile({ id }, { note: MON[id].boss ? '보스' : undefined })))), h('div', h('b', '얻을 수 있는 것'), h('.row', { style: 'margin-top:.3rem' }, cost('gold', `${short(stageGold(n) * (s === 9 ? 1.6 : 1))}쯤`), cost('xp', `경험 ${short(stageXp(n))}`), cost('weapon', `${Math.min(...gs)}~${Math.max(...gs)}성 장비`), st < 3 ? cost('wax', `첫 별마다 ${[6, 8, 10][d]}`) : null), h('.foes', { style: 'margin-top:.5rem' }, pool.map((id) => monTile({ id }))))), h('.col', h('div', h('b', '우리 팀'), h('div', { style: 'margin-top:.4rem' }, teamStrip(a))), friendPick(a, p)))),
+    h('.sc.col', h('.bd.two', { style: 'flex:none;gap:1.2rem' }, h('.col', recLine(a, gauge(n)), h('div', h('b', '만나는 적'), h('.foes', { style: 'margin-top:.4rem' }, ids.map((id) => monTile({ id }, { note: MON[id].boss ? '보스' : undefined })))), h('div', h('b', '얻을 수 있는 것'), h('.row', { style: 'margin-top:.3rem' }, cost('gold', `${short(stageGold(n) * (s === 9 ? 1.6 : 1))}쯤`), cost('xp', `경험 ${short(stageXp(n))}`), cost('weapon', `${Math.min(...gs) === Math.max(...gs) ? '' : `${Math.min(...gs)}~`}${Math.max(...gs)}성 장비`), st < 3 ? cost('wax', `첫 별마다 ${starWax(d)}`) : null), h('.foes', { style: 'margin-top:.5rem' }, pool.map((id) => monTile({ id }))))), h('.col', h('div', h('b', '우리 팀'), h('div', { style: 'margin-top:.4rem' }, teamStrip(a))), friendPick(a, p)))),
     h('.row', rep, h('.sp'), seal('출발', () => { const e = enter(a, d, r, s, p.friend ?? -1); if (typeof e === 'string') return a.toast(e, true); close(); void a.fight(e); }, { cost: cost('keys', key, G.s.keys < key) }))), { wide: true }); void close;
 }
 /** 열쇠를 내고 전투를 만든다. 낼 수 없으면 까닭을 돌려준다. */
