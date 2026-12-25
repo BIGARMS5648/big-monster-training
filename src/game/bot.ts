@@ -6,7 +6,7 @@ import type { Game } from './state';
 /** 평범한 플레이어처럼 육성하는 봇. 진행 곡선 테스트에 쓴다. */
 export function manage(G: Game) {
   const s = G.s, star = (o: Owned) => MON[o.id].star, worth = (o: Owned) => star(o) * 100 + o.enh * 6 + o.lv * 0.4;
-  if (G.freeSummon('normal')) G.summon('normal', 1); while (s.wax >= 270 && G.summon('premium', 10) !== 'full'); while (s.ticket > 0) G.summon('premium', 1); while (s.fp >= 60 && s.mons.length < 180) G.summon('friend', 1);
+  if (G.freeSummon('normal')) G.summon('normal', 1); while (s.wax >= 270 && G.summon('premium', 10) !== 'full'); while (s.ticket > 0 && typeof G.summon('premium', 1) !== 'string'); while (s.fp >= 60 && s.mons.length < 180) G.summon('friend', 1);
   G.attend(); for (let i = 0; i < 8; i++) G.claimQuest(i); G.claimAll(); G.claimDex(); s.friends.forEach((_, i) => G.sendFriend(i));
   // 합성: 같은 등급에서 다 큰 둘
   for (let k = 1; k < 6; k++) { const full = s.mons.filter((m) => star(m) === k && m.lv >= 30 && m.enh >= 5); if (full.length >= 2 && canFuse(full[0], full[1]) && s.gold >= fuseCost(k)) G.fuse(full[0].uid, full[1].uid); }

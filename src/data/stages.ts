@@ -23,10 +23,10 @@ export const DIFF = ['보통', '어려움', '악몽'];
 export const STAGES_PER = 10;
 /** 난이도 0~2, 지역 0~5, 스테이지 0~9를 하나의 진행 번호로 잇는다. */
 export const stageNo = (d: number, r: number, s: number) => d * 60 + r * 10 + s;
-/** 기대 전투력 배율. 보통 끝에서 15배, 어려움 끝에서 46배, 악몽 끝에서 95배. */
+/** 기대 전투력 배율. 보통 끝 19.5배(4~5성), 어려움 끝 39배(5~6성), 악몽 끝 63배(한계를 넘은 6성). 다 키운 팀이 약 75배다. */
 export function gauge(n: number) {
-  const pts: [number, number][] = [[0, 0.8], [4, 1.05], [9, 1.75], [19, 3.1], [29, 5], [39, 7.6], [49, 11], [59, 15], [89, 27], [119, 46], [179, 95]];
-  for (let i = 1; i < pts.length; i++) if (n <= pts[i][0]) { const [a, x] = pts[i - 1], [b, y] = pts[i]; return x * (y / x) ** ((n - a) / (b - a)); } return 95 * 1.02 ** (n - 179);
+  const pts: [number, number][] = [[0, 0.8], [4, 1.15], [9, 2.1], [19, 4.4], [29, 7.6], [39, 11.4], [49, 15.2], [59, 19.5], [89, 28.5], [119, 39], [149, 50], [179, 63]];
+  for (let i = 1; i < pts.length; i++) if (n <= pts[i][0]) { const [a, x] = pts[i - 1], [b, y] = pts[i]; return x * (y / x) ** ((n - a) / (b - a)); } return 63 * 1.02 ** (n - 179);
 }
 export const mobMul = (n: number): MobMul => { const g = gauge(n); return { hp: g, atk: g ** 0.94, lv: Math.min(60, 1 + Math.round(n * 0.34)) }; };
 export function mobStats(d: MonsterDef, m: MobMul, o: { elite?: boolean; boss?: boolean }): Stats {

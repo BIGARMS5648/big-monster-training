@@ -9,7 +9,7 @@ import type { Game } from './state';
 
 export type Mode = 'stage' | 'tower' | 'arena' | 'raid' | 'daily';
 export interface Result { win: boolean; mode: Mode; title: string; time: number; stars?: number; goals?: [string, boolean][]; loot: Loot; xp: { uid: number; from: number; to: number; up: number }[]; got: { mons: { fresh: boolean; id: string }[] }; up: number; first?: boolean; note?: string; best?: boolean }
-export interface Run { mode: Mode; theme: string; title: string; sub: string; sim: Sim; finish(): Result; again?: () => boolean; intro?: [string, string][]; outro?: [string, string][]; storyKey?: string; ids: string[] }
+export interface Run { mode: Mode; theme: string; title: string; sub: string; sim: Sim; finish(): Result; next?: () => void; intro?: [string, string][]; outro?: [string, string][]; storyKey?: string; ids: string[] }
 export const TOWER_BUFFS = [{ id: 'atk', name: '날 선 인장', text: '공격력 25% 증가', cost: 1000 }, { id: 'hp', name: '두꺼운 밀랍', text: '체력 30% 증가', cost: 1000 }, { id: 'haste', name: '바람 양초', text: '공격 속도 15% 증가', cost: 1000 }, { id: 'gold', name: '금박 주머니', text: '금화 보상 50% 증가', cost: 1000 }] as const;
 export const RAID_TIME = 90, ARENA_TIME = 90;
 export const raidGauge = (lv: number) => 2.6 * 1.3 ** (lv - 1);

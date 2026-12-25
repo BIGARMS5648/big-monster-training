@@ -1,0 +1,33 @@
+import { MON } from '../../data/monsters';
+import { DIFF, REGIONS } from '../../data/stages';
+import { ELNAME } from './shared';
+import { ROLE } from '../../data/types';
+import { TIERS, tierOf } from '../../game/rewards';
+import { ATTEND, axpNeed } from '../../game/state';
+import { App, bg, lootRow, resBar } from '../app';
+import { Kid, bar, elIcon, h, icon, monTile, num, roleIcon, seal, stars } from '../dom';
+
+/** 모드가 열리는 시점: 처음부터 센 스테이지 수 */
+export const OPEN: Record<string, [number, string]> = { arena: [3, '1-3'], tower: [5, '1-5'], daily: [8, '1-8'], raid: [15, '2-5'] };
+export const isOpen = (a: App, k: string) => a.G.starsAt(OPEN[k][0] - 1) > 0;
+
+export function lobby(a: App) {
+  const G = a.G, s = G.s, b = G.badges(), n = G.furthest(), d = Math.floor(n / 60), r = Math.floor((n % 60) / 10), i = n % 10, R = REGIONS[r], done = G.starsAt(179) > 0; void a.show3d({ k: 'team' }, a.portrait ? 0 : -0.1, a.portrait ? -0.12 : -0.01);
+  const side = (k: string, ic: string, t: string, dot: boolean, f?: () => void) => h('button', { onclick: f ?? (() => a.go(k)) }, icon(ic), t, dot && h('i.dot')), gate = (k: string, bgk: string, t: string, sub: string, dot = false) => { const ok = isOpen(a, k); return h('button.gate', { class: ok ? '' : 'shut', style: `background-image:url("${bg(bgk)}")`, onclick: () => (ok ? a.go(k) : a.toast(`보통 ${OPEN[k][1]}을 클리어하면 열립니다`)) }, h('span', h('b', t), h('small', ok ? sub : `${OPEN[k][1]} 클리어 후 열림`)), ok && dot && h('i.dot')); };
+  const el = h('.lobby', h('button.acct', { onclick: () => a.go('settings'), 'aria-label': '계정과 설정' }, h('span.lv', String(s.lv)), h('span', h('b', s.name), bar(s.xp / axpNeed(s.lv), 'xp'))), resBar(a, ['keys', 'gold', 'wax']),
+    h('.side', side('attend', 'cal', '출석', b.attend, () => attend(a)), side('quests', 'scroll', '임무', b.quest), side('dex', 'book', '도감', b.dex), side('friends', 'friend', '친구', b.friend), side('shop', 'bag', '상점', false), side('settings', 'gear', '설정', false)),
+    h('.mid', h('span', `팀 전투력 ${num(G.teamPower())}`), h('button.btn.sm', { onclick: () => a.go('mons') }, '팀 편성')),
+    h('.play', h('button.gate.main', { style: `background-image:url("${bg(R.id)}")`, onclick: () => a.go('adventure', { d, r }) }, h('span', h('b', '모험'), h('small', done ? '모든 봉인을 되찾았습니다' : `다음: ${DIFF[d]} ${r + 1}-${i + 1} ${R.stages[i]}`))), gate('tower', 'tower', '무한의 탑', `최고 ${s.tower.best}층, ${s.tower.left}번 남음`), gate('arena', 'arena', '팀 대전', `${TIERS[tierOf(s.arena.pts)].name}, ${s.arena.left}번 남음`), gate('raid', 'cathedral', '레이드', `토벌 ${s.raid.lv}단계, ${s.raid.left}번 남음`), gate('daily', 'vault', '요일 던전', `오늘 ${G.openDungeons().length}곳 열림`)),
+    h('nav.nav', side('mons', 'paw', '몬스터', false), side('gear', 'armor', '장비', false), side('fusion', 'merge', '합성', false), side('summon', 'wax', '소환', b.summon)));
+  if (b.attend && n > 0 && !attended) { attended = true; window.setTimeout(() => { if (a.here?.k === 'lobby' && !a.battle && G.canAttend()) attend(a); }, 500); } return el;
+}
+let attended = false;
+/** 첫 동료 고르기 */
+export function starter(a: App, p: { id?: string }) {
+  const L = ['kilnmaw', 'gildmole', 'tidenun'], id = p.id ?? L[0], d = MON[id]; void a.show3d({ k: 'one', id }, a.portrait ? 0 : -0.18, a.portrait ? -0.2 : 0); const say: Record<string, string> = { kilnmaw: '멀리서 불덩이를 던져 한꺼번에 태웁니다. 몰려드는 적에 강합니다.', gildmole: '앞에서 크게 휘두릅니다. 튼튼하고 다루기 쉽습니다.', tidenun: '동료의 체력을 채웁니다. 오래 버티는 싸움에 강합니다.' };
+  return h('.screen.clear', h('.hit', { style: 'position:absolute;inset:0' }), h('.bd', { style: a.portrait ? 'align-items:end' : 'justify-items:end;align-items:center' }, h('.leaf.gilt.col', { style: 'width:min(25rem,100%)' }, h('h1', '첫 서약을 맺을 동료'), h('p', '대륙의 서약이 모두 풀렸습니다. 셋 가운데 하나와 먼저 약속하세요. 견습토끼와 곰팡모자도 함께 갑니다.'), h('.slots', L.map((x) => monTile({ id: x }, { on: x === id, click: () => a.swap('starter', { id: x }) }))), h('h2', d.name, ' ', stars(d.star)), h('.row', h('span', elIcon(d.el), ` ${ELNAME(d.el)}`), h('span', roleIcon(d.role), ` ${ROLE[d.role]}`)), h('p', say[id]), seal('이 동료와 서약하기', () => { const G = a.G, m = [id, 'squirebun', 'moldcap'].map((x) => G.addMon(x).o); G.s.team = m.map((x) => x.uid); a.save(); a.home(); void a.story(REGIONS[0].intro).then(() => { G.s.story.push('0-0i'); a.go('adventure', { d: 0, r: 0, s: 0 }); }); })))) as HTMLElement;
+}
+export function attend(a: App) {
+  const G = a.G, n = G.s.attend.n % ATTEND.length, can = G.canAttend(); let close = () => {}; close = a.modal((c) => h('div', h('h2', '출석'), h('p.dim', '하루에 한 번 받습니다. 빠진 날이 있어도 이어집니다.'), h('.grid', { style: 'grid-template-columns:repeat(7,minmax(0,1fr));gap:.4rem;padding:0' }, ATTEND.map((x, i) => { const got = i < n; return h('.leaf', { style: `padding:.4rem .2rem;text-align:center;font-size:.82rem;line-height:1.35;background:${i === n && can ? 'var(--lapis)' : 'var(--night)'};opacity:${got ? 0.5 : 1}` }, h('b', `${i + 1}일`), h('br'), h('span', got ? icon('check', 'good') : x.text)); })), h('.row', h('button.btn.q', { onclick: c }, '닫기'), can ? h('button.btn', { onclick: () => { const g = G.attend(); close(); if (g) { a.reward('출석 보상', g.a.l.mons ? {} : g.a.l, g.got.mons.map((m) => ({ id: m.o.id, fresh: m.fresh }))); a.render(); } } }, '오늘 보상 받기') : h('span.dim', '오늘은 받았습니다'))), { wide: true });
+}
+export const kids = (x: Kid) => x; void lootRow;

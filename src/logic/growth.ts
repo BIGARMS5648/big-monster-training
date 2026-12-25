@@ -4,7 +4,7 @@ import { BASE_CAP, MAX_ENH, MAX_LIMIT, MAX_STAR, levelCap } from './stats';
 import type { Gear, OptKey, Owned, Slot } from './types';
 
 /* 성장 규칙. 화면과 저장에서 떨어진 순수 함수라 그대로 테스트한다. */
-export const xpNeed = (star: number, lv: number) => Math.round(26 * 1.34 ** (star - 1) * lv ** 1.42 + 18);
+export const xpNeed = (star: number, lv: number) => Math.round(34 * 1.62 ** (star - 1) * lv ** 1.46 + 18);
 export function addXp(o: Owned, xp: number) { const cap = levelCap(o); let up = 0; if (o.lv >= cap) { o.xp = 0; return 0; } o.xp += Math.round(xp); while (o.lv < cap && o.xp >= xpNeed(MON[o.id].star, o.lv)) { o.xp -= xpNeed(MON[o.id].star, o.lv); o.lv++; up++; } if (o.lv >= cap) o.xp = 0; return up; }
 
 /** 재료 한 마리가 올려 주는 강화 확률. 같은 등급이 기준이고 등급이 높을수록 크게 오른다. */
@@ -23,8 +23,8 @@ export const canLimit = (t: Owned, m: Owned) => MON[t.id].star === MAX_STAR && t
 export const limitWax = (t: Owned, m: Owned) => (t.id === m.id ? 0 : 20 * (t.limit + 1));
 
 export type Banner = 'friend' | 'normal' | 'premium';
-export const RATES: Record<Banner, [number, number][]> = { friend: [[1, 60], [2, 34], [3, 6]], normal: [[2, 66], [3, 29], [4, 5]], premium: [[3, 62], [4, 28.5], [5, 8], [6, 1.5]] };
-export const PITY = 60;
+export const RATES: Record<Banner, [number, number][]> = { friend: [[1, 60], [2, 34], [3, 6]], normal: [[2, 66], [3, 29], [4, 5]], premium: [[3, 68], [4, 26], [5, 5.2], [6, 0.8]] };
+export const PITY = 100;
 export function summonOnce(b: Banner, r: Rng, pity: number, floor = 0) { let star = r.weighted(RATES[b]); if (b === 'premium' && pity + 1 >= PITY) star = 6; star = Math.max(star, floor); return { id: r.pick(byStar(star)).id, star }; }
 
 const NAMES: Record<Slot, string[]> = { weapon: ['녹슨 송곳', '순찰대 검날', '은도금 날붙이', '서리 물린 강철', '공작가의 유물', '첫 새벽의 칼끝'], armor: ['누빈 조끼', '사슬 덧옷', '기사단 흉갑', '밀랍 입힌 판금', '용비늘 외투', '왕의 마지막 갑주'], charm: ['깨진 단추', '구리 고리', '성인의 메달', '별빛 브로치', '심해 진주 목걸이', '대봉랍 조각'] };
