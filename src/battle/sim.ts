@@ -41,7 +41,7 @@ export interface Proj { id: number; x: number; z: number; y: number; vx: number;
 export interface Zone { id: number; shape: 'circle' | 'line' | 'cone' | 'ring'; x: number; z: number; r: number; ang?: number; len?: number; arc?: number; inner?: number; delay: number; max: number; dur: number; tick: number; next: number; pow: number; src: Unit; el: Element; status?: SkillDef['status']; push?: number; warn: boolean; fx: string; follow?: Unit; hits?: number; pull?: number; t: number; dead?: boolean; heavy?: boolean }
 export type Ev =
   | { e: 'hit'; u: Unit; src: Unit; dmg: number; crit: boolean; adv: number; el: Element; heavy: boolean; kill: boolean } | { e: 'heal'; u: Unit; v: number } | { e: 'shield'; u: Unit }
-  | { e: 'swing'; u: Unit; r: number; arc: number; el: Element; heavy: boolean; idx: number; time: number } | { e: 'skill'; u: Unit; def: SkillDef; slot: number } | { e: 'boom'; x: number; z: number; r: number; el: Element; fx: string }
+  | { e: 'swing'; u: Unit; r: number; arc: number; el: Element; heavy: boolean; idx: number; time: number } | { e: 'skill'; u: Unit; def: SkillDef; slot: number } | { e: 'boom'; x: number; z: number; r: number; el: Element; fx: string; zone?: Zone }
   | { e: 'zone'; z: Zone } | { e: 'chain'; pts: [number, number][]; el: Element } | { e: 'beam'; u: Unit; len: number; dur: number; el: Element; w: number } | { e: 'tag'; from: Unit | null; to: Unit } | { e: 'spawn'; u: Unit } | { e: 'gate'; i: number }
   | { e: 'boss'; u: Unit } | { e: 'break'; u: Unit } | { e: 'phase'; u: Unit } | { e: 'status'; u: Unit; k: StatusK } | { e: 'wave'; n: number } | { e: 'end'; win: boolean } | { e: 'friend'; u: Unit; on: boolean } | { e: 'shot'; u: Unit; el: Element } | { e: 'leap'; u: Unit; x: number; z: number; r: number } | { e: 'dash'; u: Unit; dur: number };
 export interface Side { units: Unit[]; active: number; tagCd: number; auto: boolean; human: boolean; friend: { def: MonsterDef; stats: Stats; lv: number } | null; friendCd: number; friendUnit: Unit | null; dieT: number }
@@ -223,7 +223,7 @@ export class Sim {
     for (const z of this.zones) {
       z.t += dt; if (z.src.dead && z.src.opt.mob && z.t < z.delay) z.dead = true; if (z.dead) continue; if (z.follow) { z.x = z.follow.x; z.z = z.follow.z; if (!z.follow.alive) z.dead = true; } if (z.t < z.delay) continue;
       if (z.pull) for (const f of this.foes(z.src.team)) if (!f.opt.boss && this.inZone(z, f.x, f.z, f.rad)) { const d = dist(f.x, f.z, z.x, z.z); if (d > 0.5) { f.x += ((z.x - f.x) / d) * z.pull * dt; f.z += ((z.z - f.z) / d) * z.pull * dt; } }
-      if (z.t - z.delay >= z.next) { z.next += z.tick; if (!z.dur || z.next === z.tick) this.emit({ e: 'boom', x: z.x, z: z.z, r: z.r, el: z.el, fx: z.fx }); for (const f of this.foes(z.src.team)) if (this.inZone(z, f.x, f.z, f.rad)) { this.damage(z.src, f, z.pow, { status: z.status, heavy: z.heavy ?? !z.dur }); if (z.push) this.push(f, z.x, z.z, z.push); } } if (z.t - z.delay >= z.dur) z.dead = true;
+      if (z.t - z.delay >= z.next) { z.next += z.tick; if (!z.dur || z.next === z.tick) this.emit({ e: 'boom', x: z.x, z: z.z, r: z.r, el: z.el, fx: z.fx, zone: z }); for (const f of this.foes(z.src.team)) if (this.inZone(z, f.x, f.z, f.rad)) { this.damage(z.src, f, z.pow, { status: z.status, heavy: z.heavy ?? !z.dur }); if (z.push) this.push(f, z.x, z.z, z.push); } } if (z.t - z.delay >= z.dur) z.dead = true;
     } this.zones = this.zones.filter((z) => !z.dead);
   }
 }

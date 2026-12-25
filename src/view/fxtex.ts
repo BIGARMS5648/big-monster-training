@@ -1,0 +1,40 @@
+import * as THREE from 'three';
+import { Rng, TAU } from '../core/math';
+/** 이펙트 스프라이트 16칸. 흰색 농담으로 칠하고 색은 셰이더에서 입힌다. */
+export const CELL = { glow: 0, spark: 1, flame: 2, smoke: 3, leaf: 4, star: 5, ring: 6, petal: 7, shard: 8, drop: 9, wax: 10, seal: 11, crack: 12, dot: 13, rock: 14, plus: 15 };
+export function fxAtlas() {
+  const S = 1024, q = S / 4, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d')!, r = new Rng(91);
+  const cell = (i: number, f: () => void) => { g.save(); g.beginPath(); g.rect((i % 4) * q, Math.floor(i / 4) * q, q, q); g.clip(); g.translate((i % 4) * q + q / 2, Math.floor(i / 4) * q + q / 2); g.scale(q / 2, q / 2); f(); g.restore(); };
+  const rad = (R: number, st: [number, number][], x = 0, y = 0) => { const l = g.createRadialGradient(x, y, 0, x, y, R); st.forEach(([o, a]) => l.addColorStop(o, `rgba(255,255,255,${a})`)); g.fillStyle = l; g.beginPath(); g.arc(x, y, R, 0, TAU); g.fill(); };
+  const W = (a: number) => { g.fillStyle = `rgba(255,255,255,${a})`; }, gray = (v: number, a = 1) => { g.fillStyle = `rgba(${v},${v},${v},${a})`; };
+  cell(0, () => rad(0.96, [[0, 1], [0.18, 0.8], [0.45, 0.28], [1, 0]]));
+  cell(1, () => { for (const [w, a] of [[0.34, 0.28], [0.2, 0.6], [0.09, 1]] as const) { W(a); g.beginPath(); g.moveTo(0, -0.95); g.quadraticCurveTo(w, 0.35, 0, 0.92); g.quadraticCurveTo(-w, 0.35, 0, -0.95); g.fill(); } });
+  cell(2, () => { const f = (s: number, a: number) => { W(a); g.beginPath(); g.moveTo(0.08 * s, -0.92 * s); g.bezierCurveTo(0.24 * s, -0.4 * s, 0.72 * s, -0.06 * s, 0.52 * s, 0.46 * s); g.bezierCurveTo(0.4 * s, 0.86 * s, -0.4 * s, 0.9 * s, -0.54 * s, 0.4 * s); g.bezierCurveTo(-0.66 * s, 0, -0.26 * s, -0.12 * s, -0.24 * s, -0.42 * s); g.bezierCurveTo(-0.06 * s, -0.3 * s, 0.02 * s, -0.5 * s, 0.08 * s, -0.92 * s); g.fill(); }; f(1, 0.55); g.translate(0, 0.14); f(0.72, 0.75); g.translate(0, 0.14); f(0.42, 1); });
+  cell(3, () => { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, R = r.range(0.3, 0.46), d = 0.42; const x = Math.cos(a) * d, y = Math.sin(a) * d; gray(188, 0.75); g.beginPath(); g.arc(x, y, R, 0, TAU); g.fill(); } gray(222, 0.8); g.beginPath(); g.arc(-0.1, -0.12, 0.5, 0, TAU); g.fill(); W(0.8); g.beginPath(); g.arc(-0.2, -0.28, 0.3, 0, TAU); g.fill(); });
+  cell(4, () => { gray(176); g.beginPath(); g.moveTo(0, -0.92); g.quadraticCurveTo(0.68, -0.1, 0, 0.8); g.quadraticCurveTo(-0.68, -0.1, 0, -0.92); g.fill(); W(1); g.beginPath(); g.moveTo(0, -0.84); g.quadraticCurveTo(-0.58, -0.1, 0, 0.72); g.fill(); g.strokeStyle = 'rgba(110,110,110,1)'; g.lineWidth = 0.05; g.beginPath(); g.moveTo(0, -0.75); g.lineTo(0, 0.95); g.stroke(); });
+  cell(5, () => { rad(0.5, [[0, 0.8], [1, 0]]); W(1); for (const [L, w, o] of [[0.96, 0.1, 0], [0.5, 0.07, Math.PI / 4]] as const) for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2 + o); g.beginPath(); g.moveTo(0, -L); g.quadraticCurveTo(w * 0.35, -w * 1.4, w, 0); g.lineTo(-w, 0); g.quadraticCurveTo(-w * 0.35, -w * 1.4, 0, -L); g.fill(); g.restore(); } });
+  cell(6, () => { rad(0.98, [[0, 0], [0.62, 0], [0.8, 0.45], [0.88, 1], [0.93, 0.6], [1, 0]]); });
+  cell(7, () => { gray(205); g.beginPath(); g.moveTo(0, 0.86); g.bezierCurveTo(-0.9, 0.2, -0.52, -0.8, 0, -0.6); g.bezierCurveTo(0.52, -0.8, 0.9, 0.2, 0, 0.86); g.fill(); W(0.95); g.beginPath(); g.moveTo(0, 0.72); g.bezierCurveTo(-0.7, 0.2, -0.44, -0.66, -0.06, -0.5); g.fill(); });
+  cell(8, () => { gray(170); g.beginPath(); g.moveTo(0, -0.95); g.lineTo(0.32, -0.1); g.lineTo(0.1, 0.92); g.lineTo(-0.26, 0.2); g.fill(); W(1); g.beginPath(); g.moveTo(0, -0.95); g.lineTo(0.02, 0.1); g.lineTo(-0.26, 0.2); g.fill(); gray(225); g.beginPath(); g.moveTo(0.02, 0.1); g.lineTo(0.1, 0.92); g.lineTo(-0.26, 0.2); g.fill(); });
+  cell(9, () => { gray(190, 0.9); g.beginPath(); g.moveTo(0, -0.9); g.bezierCurveTo(0.14, -0.4, 0.56, -0.05, 0.54, 0.34); g.bezierCurveTo(0.5, 1, -0.5, 1, -0.54, 0.34); g.bezierCurveTo(-0.56, -0.05, -0.14, -0.4, 0, -0.9); g.fill(); W(1); g.beginPath(); g.ellipse(-0.2, 0.3, 0.13, 0.28, 0.25, 0, TAU); g.fill(); });
+  cell(10, () => { gray(200); g.beginPath(); g.ellipse(0, 0.1, 0.62, 0.72, 0, 0, TAU); g.fill(); W(1); g.beginPath(); g.ellipse(-0.18, -0.16, 0.24, 0.3, 0.4, 0, TAU); g.fill(); });
+  cell(11, () => { g.strokeStyle = '#fff'; g.lineWidth = 0.07; g.beginPath(); g.arc(0, 0, 0.86, 0, TAU); g.stroke(); g.lineWidth = 0.035; g.beginPath(); g.arc(0, 0, 0.7, 0, TAU); g.stroke(); W(1); for (let i = 0; i < 6; i++) { g.save(); g.rotate(i / 6 * TAU); g.beginPath(); g.moveTo(0, -0.6); g.quadraticCurveTo(0.2, -0.34, 0, -0.1); g.quadraticCurveTo(-0.2, -0.34, 0, -0.6); g.fill(); g.restore(); } for (let i = 0; i < 12; i++) { g.save(); g.rotate((i + 0.5) / 12 * TAU); g.fillRect(-0.02, -0.82, 0.04, 0.09); g.restore(); } });
+  cell(12, () => { g.lineCap = 'round'; for (let i = 0; i < 8; i++) { let a = i / 8 * TAU + r.range(-0.25, 0.25), x = Math.cos(a) * 0.08, y = Math.sin(a) * 0.08; for (let j = 0; j < 5; j++) { const l = r.range(0.07, 0.2), nx = x + Math.cos(a) * l, ny = y + Math.sin(a) * l; g.strokeStyle = `rgba(255,255,255,${1 - j * 0.16})`; g.lineWidth = 0.075 * (1 - j / 5.4); g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); if (r.chance(0.5)) { const b = a + r.pick([-0.8, 0.8]); g.lineWidth *= 0.5; g.beginPath(); g.moveTo(nx, ny); g.lineTo(nx + Math.cos(b) * 0.12, ny + Math.sin(b) * 0.12); g.stroke(); } x = nx; y = ny; a += r.range(-0.5, 0.5); } } rad(0.4, [[0, 0.9], [0.5, 0.4], [1, 0]]); });
+  cell(13, () => { W(1); g.beginPath(); g.arc(0, 0, 0.8, 0, TAU); g.fill(); });
+  cell(14, () => { gray(150); g.beginPath(); g.moveTo(-0.7, 0.2); g.lineTo(-0.3, -0.7); g.lineTo(0.5, -0.6); g.lineTo(0.8, 0.1); g.lineTo(0.3, 0.75); g.lineTo(-0.5, 0.65); g.fill(); W(1); g.beginPath(); g.moveTo(-0.7, 0.2); g.lineTo(-0.3, -0.7); g.lineTo(0.5, -0.6); g.lineTo(0.05, -0.05); g.fill(); });
+  cell(15, () => { rad(0.95, [[0, 0.5], [1, 0]]); W(1); g.beginPath(); g.roundRect(-0.2, -0.66, 0.4, 1.32, 0.12); g.roundRect(-0.66, -0.2, 1.32, 0.4, 0.12); g.fill(); });
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; return t;
+}
+/** 피해 숫자와 짧은 말. 외곽선을 어둡게 둘러 어떤 배경에서도 읽힌다. */
+export const WORDS = ['+', '치명', '약점', '막음', '기절', '격파'];
+export function digitAtlas() {
+  const S = 1024, q = S / 4, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d')!; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  [...'0123456789', ...WORDS].forEach((c, i) => { const x = (i % 4 + 0.5) * q, y = (Math.floor(i / 4) + 0.5) * q, two = c.length > 1; g.font = `900 ${two ? q * 0.45 : q * 0.92}px Hahmlet, "Arial Black", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`; g.lineWidth = q * (two ? 0.09 : 0.115); g.strokeStyle = 'rgb(0,0,0)'; g.strokeText(c, x, y + q * 0.04); const l = g.createLinearGradient(0, y - q * 0.35, 0, y + q * 0.35); l.addColorStop(0, 'rgb(255,255,0)'); l.addColorStop(1, 'rgb(255,0,0)'); g.fillStyle = l; g.fillText(c, x, y + q * 0.04); });
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; return t;
+}
+/** 결이 있는 흐름 무늬. 검기, 광선, 기둥이 함께 쓴다. */
+export function strandTex() {
+  const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d')!, r = new Rng(17); g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 230; i++) { const x = r.next() * S, y = r.next() * S, l = r.range(40, 170), w = r.range(1.5, 9), a = r.range(0.06, 0.32); for (const dx of [-S, 0]) for (const dy of [-S, 0, S]) { const X = x + dx, Y = y + dy, G = g.createLinearGradient(X, 0, X + l, 0); G.addColorStop(0, 'rgba(255,255,255,0)'); G.addColorStop(0.6, `rgba(255,255,255,${a})`); G.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = G; g.beginPath(); g.ellipse(X + l / 2, Y, l / 2, w, 0, 0, TAU); g.fill(); } }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
