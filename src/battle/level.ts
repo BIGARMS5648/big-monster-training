@@ -2,7 +2,7 @@ import { Rng, clamp, noise2 } from '../core/math';
 export interface Spawn { id: string; x: number; z: number; boss?: boolean; elite?: boolean }
 export interface Room { x: number; z: number; r: number; waves: Spawn[][]; boss?: boolean }
 export interface Gate { x: number; z: number; ang: number; w: number; open: boolean; /** 지나온 문. 다시 돌아가지 못하게 앞으로 밀어낸다. */ passed?: boolean }
-export interface Level { rooms: Room[]; gates: Gate[]; links: { ax: number; az: number; bx: number; bz: number; w: number }[]; seed: number; theme: string; min: [number, number]; max: [number, number]; sdf(x: number, z: number): number }
+export interface Level { rooms: Room[]; gates: Gate[]; links: { ax: number; az: number; bx: number; bz: number; w: number }[]; seed: number; theme: string; min: [number, number]; max: [number, number]; sdf(x: number, z: number): number; /** 소품을 비워 둘 자리: x, z, 반지름 */ clear?: [number, number, number] }
 
 /** 방과 길을 거리장으로 합친다. 충돌과 지형 메시가 같은 함수를 쓰므로 보이는 모양과 걷는 영역이 항상 일치한다. */
 function finish(rooms: Room[], links: Level['links'], gates: Gate[], seed: number, theme: string): Level {

@@ -39,13 +39,20 @@ def ramp(stops, t):
     return np.stack([np.interp(t, xs, cs[:, k]) for k in range(3)], -1)
 
 
+CLEAN = [True]  # 몬스터는 맑게, 소품은 묵직하게 칠한다
+
+
 def tone(base, t, warm=1.0, deep=0.56, lift=0.42):
     """기본색을 어두운 면은 보랏빛, 밝은 면은 노란빛으로 굴린다. t: 0 그늘, 0.5 본색, 1 빛."""
-    o = lab(base); d, l = o.copy(), o.copy()
-    d[..., 0] = o[..., 0] * deep; d[..., 1] = o[..., 1] * 1.05 + 0.018 * warm; d[..., 2] = o[..., 2] * 0.92 - 0.036 * warm
-    l[..., 0] = o[..., 0] + (0.985 - o[..., 0]) * lift; l[..., 1] = o[..., 1] * 0.86; l[..., 2] = o[..., 2] * 0.92 + 0.026 * warm
+    o = lab(base); d, l = o.copy(), o.copy(); q = -0.35
+    if CLEAN[0]:  # 밝은 색일수록 그늘을 얕게, 그늘은 채도를 올려 탁해지지 않게
+        q = -0.10; deep = deep + (0.84 - deep) * smooth(0.45, 0.92, o[..., 0]) * 0.92 + 0.05; sat = 1.16
+    else:
+        sat = 1.0
+    d[..., 0] = o[..., 0] * deep; d[..., 1] = o[..., 1] * 1.05 * sat + 0.018 * warm; d[..., 2] = o[..., 2] * 0.92 * sat - (0.036 if q < -0.2 else 0.026) * warm
+    l[..., 0] = o[..., 0] + (0.985 - o[..., 0]) * lift; l[..., 1] = o[..., 1] * (0.86 if q < -0.2 else 0.95); l[..., 2] = o[..., 2] * (0.92 if q < -0.2 else 0.98) + 0.026 * warm
     t = np.asarray(t)[..., None]
-    return rgb(np.where(t < 0.5, d + (o - d) * np.clip(t * 2, -0.35, 1), o + (l - o) * np.clip(t * 2 - 1, 0, 1.25)))
+    return rgb(np.where(t < 0.5, d + (o - d) * np.clip(t * 2, q, 1), o + (l - o) * np.clip(t * 2 - 1, 0, 1.25)))
 
 
 # ── 잡음 ─────────────────────────────────────────
@@ -124,6 +131,8 @@ class Px:
 
     def light(s, k=1.0, br=0.085):
         """부드러운 계단 명암. 0..1"""
+        if CLEAN[0]:
+            t = 0.53 + (s.lam - 0.52) * 1.02 * k + s.br * br * 0.45 + s.lo * 0.018 - (1 - s.ao) * 0.40 - (1 - smooth(0.25, 0.9, s.cav)) * 0.10 - s.gr * (1 - np.clip(s.P[:, 2] / s.H, 0, 1)); q = t * 4.0; f = np.floor(q); return (f + smooth(0.10, 0.90, q - f)) / 4.0 * 0.5 + t * 0.5
         t = 0.5 + (s.lam - 0.54) * 1.12 * k + s.br * br + s.lo * 0.045
         t = t - (1 - s.ao) * 0.62 - (1 - smooth(0.25, 0.9, s.cav)) * 0.20
         t = t - s.gr * (1 - np.clip(s.P[:, 2] / s.H, 0, 1))
@@ -154,6 +163,8 @@ def border(px, w, sides='uv', closed=False):
 def metal_col(px, base, k=1.0, gold=False):
     n = px.N; r = n[:, 2] * 0.80 - n[:, 1] * 0.42; r = r + px.br * 0.07 + px.lo * 0.05
     t = np.interp(r, [-0.9, -0.42, -0.12, 0.10, 0.30, 0.46, 0.60, 0.78, 0.92, 1.0], [0.08, 0.17, 0.33, 0.27, 0.43, 0.55, 0.49, 0.74, 0.96, 0.84])
+    if CLEAN[0]:  # 반사 대비를 눅이고 흠집과 때를 뺀다
+        r = n[:, 2] * 0.80 - n[:, 1] * 0.42 + px.br * 0.03; t = np.interp(r, [-0.9, -0.42, -0.12, 0.10, 0.30, 0.46, 0.60, 0.78, 0.92, 1.0], [0.16, 0.26, 0.40, 0.36, 0.48, 0.58, 0.54, 0.78, 0.98, 0.86]) - (1 - px.ao) * 0.34 - (1 - smooth(0.2, 0.85, px.cav)) * 0.12; c = tone(base, t * k, warm=1.25 if gold else 0.5, deep=0.50, lift=0.76); return mix(c, tone(base, np.full(len(t), 1.2), lift=0.88), px.edge() * 0.75)
     t = t - (1 - px.ao) * 0.55 - (1 - smooth(0.2, 0.85, px.cav)) * 0.25 + px.grain * 0.018
     c = tone(base, t * k, warm=1.35 if gold else 0.7, deep=0.42, lift=0.72)
     e = px.edge(); c = mix(c, tone(base, np.full(len(t), 1.2), deep=0.4, lift=0.85), e * 0.72)
@@ -168,9 +179,11 @@ def gem_col(px, c, c2=None, c3=None):
 
 
 def kind_col(px, m):
-    k, c = m['k'], hexc(m['c']); c2 = hexc(m['c2']) if m.get('c2') else None; c3 = m.get('c3'); o = px.part.opt; n = len(px.u); S = px.seed
+    k, c = m['k'], hexc(m['c']); c2 = m.get('c2'); c2 = None if c2 is None or isinstance(c2, str) and not c2 else hexc(c2); c3 = m.get('c3'); o = px.part.opt; n = len(px.u); S = px.seed
     t = px.light(); U, V = px.U, px.V
     if k == 'skin':
+        if o.get('clean', True):  # 맑은 살결: 분홍 그늘과 흰 빛 두 단계로만 칠한다
+            L = lab(c); l = 0.5 + 0.5 * (px.N @ np.array([0.0, -0.42, 0.907])) - (1 - px.ao) * 0.30; sh = rgb(L * [0.84, 1.25, 1.10] + [0, 0.030, 0.008]); r = mix(sh, c, smooth(0.16, 0.58, l)); return mix(r, rgb(L * [1, 0.7, 0.8] + [0.035, 0, 0.004]), smooth(0.70, 1.0, l) * 0.5)
         L = px.light(0.92, 0.05); r = tone(c, L * 0.9 + 0.09, warm=0.4, deep=0.66, lift=0.40)
         warm = np.clip((0.62 - L) * 2.2, 0, 1) * np.clip((L - 0.06) * 3, 0, 1); r = mix(r, r * [1.05, 0.88, 0.86], warm * 0.75)
         return mix(r, tone(c, np.full(n, 0.95)), px.edge(0.42, 0.8) * 0.22)
@@ -186,9 +199,11 @@ def kind_col(px, m):
     if k == 'metal':
         return metal_col(px, c)
     if k == 'leather':
-        mot = fbm(np.stack([U * 34, V * 34], -1), S, 3); r = tone(c, t + mot * 0.11, deep=0.46, lift=0.40)
-        wr = smooth(0.55, 0.8, noise(np.stack([U * 22, V * 85], -1), S + 4)); r = mix(r, r * 0.80, wr * 0.35)
+        mot = fbm(np.stack([U * 34, V * 34], -1), S, 3) * (0.35 if CLEAN[0] else 1); r = tone(c, t + mot * 0.11, deep=0.46, lift=0.40)
+        wr = smooth(0.55, 0.8, noise(np.stack([U * 22, V * 85], -1), S + 4)); r = mix(r, r * 0.80, wr * (0.10 if CLEAN[0] else 0.35))
         return mix(r, tone(c2 if c2 is not None else c, np.full(n, 0.72)), px.edge(0.28, 0.62) * 0.68)
+    if k == 'hair' and o.get('clean'):
+        return hair_col(px, c, c2)
     if k in ('hair', 'straw'):
         f = o.get('strand', 1.0); s1 = noise(np.stack([U * 95 * f, V * 5], -1), S); s2 = noise(np.stack([U * 230 * f, V * 9], -1), S + 1); lob = noise(np.stack([U * 34 * f, V * 2.4], -1), S + 2)
         tip = c2 if c2 is not None else tone(c[None], np.array([0.85]))[0]
@@ -207,7 +222,7 @@ def kind_col(px, m):
             b = mix(b, c2, np.clip(tuft * 0.22 + s1 * 0.10, 0, 0.35))
             if bel is not None:
                 b = mix(b, c2, np.clip(bel(px) + s1 * 0.22 * (bel(px) > 0.03), 0, 1))
-        r = tone(b, t * 0.95 + s1 * 0.12 + s2 * 0.06 + tuft * 0.07, deep=0.50, lift=0.42)
+        fk = 0.40 if CLEAN[0] else 1.0; r = tone(b, t * 0.95 + (s1 * 0.12 + s2 * 0.05 + tuft * 0.09) * fk, deep=0.50, lift=0.42)
         return mix(r, tone(b, np.full(n, 0.98)), px.edge(0.36, 0.8) * 0.35)
     if k == 'scale':
         sc = o.get('cell', 0.055); x, y = U / sc, V / sc * 1.35; best = np.zeros(n); d = np.full(n, 9.0); idv = np.zeros(n); yy = np.zeros(n)
@@ -217,7 +232,7 @@ def kind_col(px, m):
         d = np.clip(d, 0, 1); b = mix(np.broadcast_to(c, (n, 3)), c2 if c2 is not None else c, np.clip((idv - 0.62) * 0.9, 0, 0.35)); bel = o.get('belly')
         if bel is not None and c2 is not None:
             b = mix(b, c2, bel(px))
-        r = tone(b, t * 0.92 + 0.06 + (0.5 - d) * 0.30 + (idv - 0.5) * 0.10 - smooth(0.80, 1.0, d) * 0.34, deep=0.42, lift=0.46)
+        fk = 0.55 if CLEAN[0] else 1.0; r = tone(b, t * 0.92 + 0.06 + ((0.5 - d) * 0.30 + (idv - 0.5) * 0.10 - smooth(0.80, 1.0, d) * 0.34) * fk, deep=0.42, lift=0.46)
         return mix(r, tone(b, np.full(n, 1.05)), np.clip(smooth(0.60, 0.74, d) * (1 - smooth(0.78, 0.86, d)) * smooth(0.45, 0.7, t) * 0.55 + px.edge(0.36, 0.8) * 0.3, 0, 1))
     if k == 'feather':
         ln, wd = o.get('flen', 0.12), o.get('fwid', 0.05); x, y = U / wd, V / ln * 1.7; done = np.zeros(n, bool); d = np.ones(n); dxs = np.zeros(n); idv = np.zeros(n); tip = np.zeros(n)
@@ -225,7 +240,7 @@ def kind_col(px, m):
             row = np.floor(y) + r0; xs = x + (row % 2) * 0.5; ce = np.floor(xs) + 0.5; dx = xs - ce; dy = (y - row) / 1.7; w = 0.60 * np.sqrt(np.clip(1 - np.clip(dy, 0, 1) ** 3, 0, 1)); ins = (np.abs(dx) < w) & (dy >= 0) & (dy < 1) & ~done
             d = np.where(ins, np.abs(dx) / np.maximum(w, 1e-3), d); dxs = np.where(ins, dx, dxs); tip = np.where(ins, dy, tip); idv = np.where(ins, _h(np.stack([ce.astype(np.int64), row.astype(np.int64)], -1), S), idv); done |= ins
         b = mix(np.broadcast_to(c, (n, 3)), c2 if c2 is not None else c, np.clip(smooth(0.45, 1.0, tip) * 0.55 + (idv - 0.5) * 0.25, 0, 1)); barb = noise(np.stack([dxs * 6 + tip * 26, dxs * 3], -1), S)
-        r = tone(b, t * 0.92 + 0.04 + (idv - 0.5) * 0.12 + barb * 0.05 - smooth(0.72, 1, d) * 0.22 + (1 - smooth(0.02, 0.10, np.abs(dxs))) * 0.12, deep=0.46, lift=0.46)
+        r = tone(b, t * 0.92 + 0.04 + (idv - 0.5) * (0.06 if CLEAN[0] else 0.12) + barb * (0.02 if CLEAN[0] else 0.05) - smooth(0.72, 1, d) * (0.15 if CLEAN[0] else 0.22) + (1 - smooth(0.02, 0.10, np.abs(dxs))) * 0.12, deep=0.46, lift=0.46)
         return mix(r, tone(b, np.full(n, 1.0)), px.edge(0.32, 0.7) * 0.4)
     if k in ('wood', 'bark'):
         g = fbm(np.stack([U * 55, V * 4.5], -1), S, 3); fine = noise(np.stack([U * 170, V * 9], -1), S + 6); r = tone(c, t + g * 0.16 + fine * 0.05, deep=0.42, lift=0.38)
@@ -285,6 +300,18 @@ def kind_col(px, m):
     if k == 'glass':
         d1, d2, idv = cells(np.stack([U, V], -1) * o.get('pane', 16), S); b = ramp([(0, c), (0.34, c), (0.36, c2), (0.68, c2), (0.7, hexc('#f0c050')), (0.86, hexc('#f0c050')), (0.88, hexc('#4aa870')), (1, hexc('#4aa870'))], idv); r = tone(b, 0.55 + (0.4 - d1) * 0.6 + t * 0.2, lift=0.6); return mix(r, hexc('#231c26'), 1 - smooth(0.06, 0.13, d2))
     return tone(c, t)
+
+
+def hair_col(px, c, c2=None):
+    """매끈한 머리카락: 뿌리는 짙고 끝은 밝게, 가는 결 몇 가닥, 머리 전체를 한 바퀴 도는 윤기 띠."""
+    o = px.part.opt; S = px.seed; L = lab(c); dk = rgb(L * [0.60, 1.10, 1.10] + [0, 0.012, -0.014]); md = rgb(L * [0.82, 1.08, 1.06] + [0, 0.005, -0.006]); lt = rgb(L * [1.0, 0.86, 0.92] + [0.075, 0, 0.004]); tip = c2 if c2 is not None else lt; gl = rgb(lab(tip) * [1.0, 0.45, 0.55] + [0.12, 0, 0.008])
+    d = (px.P - px.part.hc) / px.part.R; q = d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6); el = np.degrees(np.arcsin(np.clip(q[:, 2], -1, 1))); az = np.arctan2(q[:, 0], -q[:, 1]); wh = o.get('whorl')
+    l = 0.5 + 0.5 * (px.N @ np.array([0.0, -0.40, 0.917])) - (1 - px.ao) * 0.26; t = np.clip(1 - px.v, 0, 1) if wh else px.v
+    b = mix(np.broadcast_to(c, (len(px.u), 3)), tip, smooth(0.40, 1.05, t) * (0.25 if wh else 0.72)); r = mix(np.broadcast_to(md, b.shape), b, smooth(0.26, 0.60, l)); r = mix(r, dk, (1 - smooth(0.10, 0.34, l)) * 0.85)
+    k = (az * wh * 1.6) if wh else px.u * 17.0; s1 = noise(np.stack([k + 0.6 * np.sin(t * 3 + S), t * 1.3 + S * .37], -1), S); r = mix(r, md, smooth(0.42, 0.62, s1) * 0.55); r = mix(r, mix(b, lt, 0.6), smooth(0.40, 0.62, -s1) * 0.40)
+    if not wh:
+        r = mix(r, dk, (1 - smooth(0.0, 0.16, t)) * 0.35)
+    zz = 4.2 * np.abs(((az * 3.1 + S * 0.21) % 1) - 0.5) * 2 + 3.0 * s1; g = np.exp(-((el - 40 - zz) / 5.0) ** 2) * smooth(0.40, 0.62, l) * (np.linalg.norm(d, axis=1) < 1.5) * (1 - 0.35 * smooth(0.1, 0.5, s1)); return mix(r, gl, np.clip(g * 0.85, 0, 1))
 
 
 def finish(px, col, m):

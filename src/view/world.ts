@@ -52,7 +52,7 @@ export class World {
       vertexShader: 'attribute float aD; varying float vD,vZ; varying vec2 vQ; uniform float uT; void main(){ vD=aD; vec4 w=modelMatrix*vec4(position,1.); w.y+=sin(w.x*.6+uT*1.1)*.05+sin(w.z*.7-uT*.9)*.05; vQ=w.xz; vec4 m=viewMatrix*w; vZ=-m.z; gl_Position=projectionMatrix*m; }',
       fragmentShader: `varying float vD,vZ; varying vec2 vQ; uniform float uT,lava; uniform sampler2D map; uniform vec3 a,b,fogC; uniform vec2 nf;
         void main(){ vec2 q=vQ*.11; vec4 s=texture2D(map,q+vec2(uT*.012,uT*.008)),t=texture2D(map,q*1.7-vec2(uT*.016,-uT*.01)); float e=s.r*.7+t.r*.5, d=clamp(vD*.6,0.,1.);
-          vec3 c=mix(mix(a,b,.34),a*.72,d); c=mix(c,b,smoothstep(.55,1.05,e)*.75);
+          vec3 c=mix(mix(a,b,.34),a*.72,d); c=mix(c,b,smoothstep(.35,1.05,e)*.62);
           if(lava>.5){ float k=smoothstep(.0,.62,max(s.r*.95,t.r*.5)); float pu=.5+.5*sin(uT*.7+vQ.x*.25+vQ.y*.21); c=mix(vec3(.27,.075,.05),vec3(.52,.13,.05),s.g*.9*(.5+.5*pu)); c=mix(c,a,smoothstep(.0,.45,k)); c=mix(c,b,smoothstep(.45,1.,k)); }
           float w=.5+.5*sin(vD*9.-uT*1.8+s.g*4.); c=mix(c,mix(b,vec3(1.),.55-.25*lava),(1.-smoothstep(.05,.5,vD))*(.35+.55*step(.45,w)));
           c=mix(c,fogC,smoothstep(nf.x,nf.y,vZ)); gl_FragColor=vec4(c,1.); #include <colorspace_fragment>
@@ -67,7 +67,7 @@ export class World {
     const L = this.level, R = new Rng(L.seed + 77), th = this.th, set = propSet(this.theme), mat = paintedMaterial(set.tex, { rim: 0.32, glow: true }); (mat.userData.u.uRimC.value as THREE.Color).set(th.rim); this.own.push(mat); const area = (L.max[0] - L.min[0] + 24) * (L.max[1] - L.min[1] + 24), put = new Map<string, THREE.Matrix4[]>(), placed: [number, number, number][] = [], q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     const zone = (list: [string, number][], n: number, lo: number, hi: number, gap: number, s0: number, s1: number) => {
       if (!list.length) return; for (let i = 0; i < n; i++) {
-        const x = R.range(L.min[0] - 12, L.max[0] + 12), z = R.range(L.min[1] - 14, L.max[1] + 9), d = L.sdf(x, z); if (d < lo || d > hi) continue; const k = R.weighted(list), H = TALL[k] ?? 1, s = R.range(s0, s1), y = this.heightAt(x, z); if (th.low && y < th.low.y + 0.1 && !['post', 'boat', 'mast', 'rock', 'spire'].includes(k)) continue; if (k === 'boat' && (!th.low || y > th.low.y)) continue;
+        const x = R.range(L.min[0] - 12, L.max[0] + 12), z = R.range(L.min[1] - 14, L.max[1] + 9), d = L.sdf(x, z); if (d < lo || d > hi || (L.clear && Math.hypot(x - L.clear[0], z - L.clear[1]) < L.clear[2])) continue; const k = R.weighted(list), H = TALL[k] ?? 1, s = R.range(s0, s1), y = this.heightAt(x, z); if (th.low && y < th.low.y + 0.1 && !['post', 'boat', 'mast', 'rock', 'spire'].includes(k)) continue; if (k === 'boat' && (!th.low || y > th.low.y)) continue;
         if (H * s > 1.4) { let bad = false; for (let e = 0.5; e < H * s * 0.95; e += 0.7) if (L.sdf(x, z - e) < 0.25) { bad = true; break; } if (bad) continue; }
         const g = gap * (H > 2.5 ? 1.7 : 1); if (placed.some(([a, b, c]) => Math.hypot(a - x, b - z) < g + c)) continue; if (gap > 0.2) placed.push([x, z, gap * 0.5 * (H > 2.5 ? 1.6 : 1)]); if (L.gates.some((G) => Math.hypot(G.x - x, G.z - z) < 3.4 && gap > 0.2)) continue;
         const wall = ['fence', 'house', 'windmill', 'castlewall', 'abbeywall', 'stand', 'wallbroken', 'forge', 'mast', 'lighthouse', 'bannerpole', 'arch', 'support', 'watchtower'].includes(k), yaw = wall ? this.inward(x, z) + (k === 'fence' ? 0 : R.range(-0.25, 0.25)) : R.range(0, 6.28), key = k + '|' + R.int(0, 2) % (set.geo[k]?.length ?? 1), ge = set.geo[k]?.[+key.split('|')[1]] as THREE.BufferGeometry | undefined; if (!put.has(key)) put.set(key, []);
@@ -77,8 +77,8 @@ export class World {
       }
     };
     const D = (area / 100) * den; zone(th.tall, D * 60, 1.9, 8, 1.35, 0.95, 1.3); zone(th.mid, D * 60, 1.2, 6, 0.75, 0.85, 1.25); zone(th.near_, D * 110, 0.3, 1.6, 0.6, 0.85, 1.2); zone(th.inner, D * 5, -1.4, -0.6, 0.8, 0.75, 0.95); zone(th.clutter, D * 34, -7, 1.4, 0.12, 0.8, 1.35); zone(th.clutter, D * 60, -1.4, 1.4, 0.12, 0.9, 1.5);
-    const col = new THREE.Color(), CH = 26; for (const [key, ms] of put) {
-      const [k, v] = key.split('|'), g = set.geo[k][+v], small = th.clutter.some((c) => c[0] === k), cells = new Map<number, THREE.Matrix4[]>(); for (const m of ms) { const c = Math.floor(m.elements[14] / CH); if (!cells.has(c)) cells.set(c, []); cells.get(c)!.push(m); }
+    const col = new THREE.Color(), CH = 13; /* 화면 밖 소품을 통째로 건너뛰도록 칸으로 나눈다 */ for (const [key, ms] of put) {
+      const [k, v] = key.split('|'), g = set.geo[k][+v], small = th.clutter.some((c) => c[0] === k), cells = new Map<number, THREE.Matrix4[]>(); for (const m of ms) { const c = Math.floor(m.elements[14] / CH) * 1000 + Math.floor(m.elements[12] / CH); if (!cells.has(c)) cells.set(c, []); cells.get(c)!.push(m); }
       for (const list of cells.values()) { const im = new THREE.InstancedMesh(g, mat, list.length); list.forEach((m, i) => { im.setMatrixAt(i, m); const t = R.range(0.86, 1.12); im.setColorAt(i, col.setRGB(t * R.range(0.95, 1.05), t, t * R.range(0.93, 1.05))); }); im.castShadow = !small; im.receiveShadow = !small; im.computeBoundingSphere(); this.root.add(im); this.own.push(im); }
     }
   }

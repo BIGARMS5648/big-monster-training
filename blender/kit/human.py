@@ -20,7 +20,7 @@ class C:
         t = s.T[k] if isinstance(k, str) and k in s.T else k; return dict(t, **over)
 
     def new(s, k, w, **o):
-        p = Part(s.m(k), w, **o); s.parts.append(p); return p
+        p = Part(s.m(k), w, **o); p.hc, p.R = (A(*s.hc), s.R) if hasattr(s, 'hc') else (A(0, 0, .7), .25); s.parts.append(p); return p
 
     def add(s, *p):
         s.parts += p; return p[0]
@@ -80,7 +80,7 @@ def ears(c, kind):
         h = 1.0 if kind == 'cat' else 1.12
         c.new('body', b, mirror=True, dens=0.9, over=_inner_ear(c)).tube([at(.50, .05, .62), at(.62, .08, .98), at(.74, .12, .82 + .62 * h)], [(R * .30, R * .14), (R * .25, R * .10), (0.002, 0.002)], nu=9, nv=6, back=(0, 1, 0))
     if kind == 'rat':
-        c.new('body', b, mirror=True, dens=0.9, over=_inner_ear(c)).tube([at(.62, .05, .50), at(.90, .02, .84), at(1.10, .02, 1.12)], [(R * .16, R * .08), (R * .40, R * .06), (R * .20, R * .04)], nu=10, nv=6, back=(0, 1, 0), round1=R * .25)
+        c.new('body', b, mirror=True, dens=0.9, over=_inner_ear(c)).tube([at(.62, .05, .50), at(.90, .02, .84), at(1.10, .02, 1.12)], [(R * .20, R * .08), (R * .43, R * .06), (R * .30, R * .04)], nu=16, nv=11, back=(0, 1, 0), round1=R * .30)
     if kind == 'pig':
         c.new('body', b, mirror=True, dens=0.9, over=_inner_ear(c)).tube([at(.55, -.05, .70), at(.80, -.22, .92), at(.96, -.56, .70)], [(R * .22, R * .09), (R * .24, R * .06), (0.002, 0.002)], nu=9, nv=6, back=(0, 1, .3))
     if kind == 'deer':
@@ -93,7 +93,7 @@ def ears(c, kind):
 
 
 def _inner_ear(c):
-    b = hexc(c.T['body']['c']); pink = rgb(lab(b) * [0.92, 1, 1] + [0, .06, .025])
+    f_ = c.L['face']; pink = hexc(f_['pale']) if f_.get('pale') and c.L.get('snout') == 'wolf' else hexc('#ffb6ae') if c.T['body']['k'] != 'stone' else hexc(c.T['body']['c']) * .7
     def f(px, col):
         k = smooth(-0.15, -0.5, px.N[:, 1]) * smooth(0.18, 0.30, 0.5 - np.abs(px.u - 0.5)) * smooth(0.12, 0.3, px.v) * (1 - smooth(0.78, 0.95, px.v)); return mix(col, tone(pink, px.light(0.8) * 0.8 - 0.02), k * 0.85)
     return f
@@ -240,6 +240,12 @@ GOLD = dict(k='metal', c='#e2b04a');
 
 
 def hat(c, kind):
+    from . import chibi as cb
+    ti = {'witch': 28, 'kettle': 26, 'straw': 28, 'veil': 28, 'plume': lambda az: rad(28) - rad(34) * smooth(.9, 1.7, np.abs(az)), 'miner': lambda az: rad(26) - rad(18) * smooth(.9, 1.8, np.abs(az)), 'jester': lambda az: rad(22) - rad(30) * smooth(.9, 1.8, np.abs(az)), 'mitre': 30, 'hood': -80}.get(kind)
+    if ti is not None:
+        cb.tuck(c, ti, 1.05 if kind != 'hood' else 1.075)
+        if kind == 'hood':  # 두건에 완전히 덮이는 뒷머리는 빼 둔다
+            cb.bald(c)
     R, hc, H = c.R, A(*c.hc), c.hf; at = lambda *p: hc + A(*p) * R; b = 'head'; st = lambda az, el, k: hc + (H.at(az, el) - hc) * np.asarray(k)[..., None]; r = c.rng
     def dome(mat, e0, k, nu=22, nv=9, prof=None, **o):
         ef = e0 if callable(e0) else (lambda az: np.full_like(az, rad(e0)))
@@ -250,12 +256,12 @@ def hat(c, kind):
         """머리를 두르는 띠."""
         ef = el if callable(el) else (lambda az: np.full_like(az, rad(el)))
         def fn(U, V):
-            az = (U - .5) * TAU; z = (V - .5) * 2; return st(az, ef(az), k + t * np.sqrt(np.clip(1 - np.abs(z) ** 3, 0, 1))) + A(0, 0, 1) * (z * h * R / 2)[..., None]
+            az = (U - .5) * TAU; z = (V - .5) * 2; return st(az, ef(az), (k(az) if callable(k) else k) + t * np.sqrt(np.clip(1 - np.abs(z) ** 3, 0, 1))) + A(0, 0, 1) * (z * h * R / 2)[..., None]
         return c.new(mat, b, **{'dens': 1.1, **o}).surface(fn, nu, 4, closed=True)
     if kind in ('crown', 'circlet'):
-        tilt = lambda az: rad(30) + rad(9) * np.cos(az) * -1; h = .20 if kind == 'crown' else .13
-        hk = 1.165 if c.L.get('hair') else 1.10; band('metal', tilt, h, hk, trim=[dict(w=R * .035, sides='v', m=GOLD if kind == 'circlet' else dict(k='metal', c=c.T['metal'].get('c2', '#ffe9a0')))])
-        c.new('glow', b, dens=1.2).ell(tuple(st(np.array(0.0), np.array(tilt(np.array(0.0))), hk + .055)), (R * .10, R * .06, R * .13), 8, 7)
+        cr = kind == 'crown'; tilt = lambda az: rad(47 if cr else 31) - rad(5 if cr else 9) * np.cos(az); h = .22 if cr else .13; hk = cb.hairline_k(c, tilt, add=.03 if c.L.get('hair') else .05)
+        band('metal', tilt, h, hk, trim=[dict(w=R * .035, sides='v', m=GOLD if kind == 'circlet' else dict(k='metal', c=c.T['metal'].get('c2', '#ffe9a0')))])
+        c.new('glow', b, dens=1.2).ell(tuple(st(np.array(0.0), np.array(tilt(np.array(0.0))), hk(0.0) + .055)), (R * .11, R * .06, R * .14), 10, 8)
         if kind == 'crown':
             n = 7
             if 'candles' in (c.L.get('extras') or []):  # 관 위에 촛대가 녹아 붙은 왕관
@@ -264,7 +270,7 @@ def hat(c, kind):
                     a = (i + .5) / 6 * TAU; candle(c, st(a, rad(52) + rad(4) * (i % 2), 1.02), R * (.46 + .20 * (i * 5 % 3)), R * (.13 + .02 * (i % 2)), b)
                 candle(c, st(.0, rad(88), .98), R * .74, R * .20, b); mt = dict(k='wax', c='#f2dcb0', c2='#fff6e0'); dome(mt, lambda az: rad(38) + rad(13) * np.sin(az * 5 + 1) + rad(6) * np.sin(az * 9), 1.06)
             for i in range(n):
-                a = i / n * TAU; hgt = .62 if i == 0 else .46 if i % 2 == 0 else .40; p = st(a, tilt(np.array(a)), hk + .025); d = _out(a, 0)
+                a = i / n * TAU; hgt = .60 if i == 0 else .44 if i % 2 == 0 else .38; p = st(a, tilt(np.array(a)), hk(a) + .025); d = _out(a, 0)
                 c.new('metal', b, dens=1).tube([p + A(0, 0, .04) * R, p + d * R * .06 + A(0, 0, hgt * .5) * R, p + d * R * .11 + A(0, 0, hgt) * R], [(R * .17, R * .045), (R * .11, R * .045), (.002, .002)], nu=6, nv=4, back=tuple(d)); c.new('glow', b, dens=.8).ell(p + d * R * .075 + A(0, 0, .16) * R, R * .055, 6, 5)
     if kind == 'halo':
         c.new('glow', b, glow=1, name='halo').tube([at(math.cos(t) * .74, math.sin(t) * .74 + .08, 1.44) for t in np.linspace(0, TAU, 17)], [R * .055] * 17, nu=7, nv=26, cap0=False, cap1=False, back=(0, 0, 1))
@@ -278,8 +284,7 @@ def hat(c, kind):
         c.new('cape', 'chest', dens=.8, solid=.012, detail=lambda u, v, co: .006 * np.sin(u * 40) * (1 - v)).surface(lambda U, V: c.tor((U - .5) * TAU, lerp(c.zs + .02, c.zs + .10, V), lerp(.050, -.02, V)), 22, 4, closed=True)
     if kind == 'plume':  # 기사 투구를 젖혀 쓴 모양 + 깃
         dome('metal', lambda az: rad(26) - rad(34) * smooth(.9, 1.7, np.abs(az)), 1.15, trim=[dict(w=R * .10, sides='0', m=GOLD)]); band('metal', 27, .10, 1.17)
-        for i in range(6):
-            t = i / 5; lock(c, [at((i % 2 - .5) * .10, -.10 + t * .75, 1.12 - t * .28), at((i % 2 - .5) * .16, .10 + t * .95, 1.80 - t * .45), at((i % 2 - .5) * .10, .80 + t * .75, 1.72 - t * .95)], R * .20, R * .10, mat=dict(k='feather', c=c.T['cape']['c'] if c.id != 'leviatte' else '#e8f4f8', c2=c.T['cape'].get('c2') or '#fff'), back=(1, 0, 0), nv=6, prof=(.4, 1, 1, .8, .1))
+        cb.plume(c, dict(k='hair', c=c.T['cape']['c'] if c.id != 'leviatte' else '#e8f4f8', c2=c.T['cape'].get('c2') or '#fff'))
         c.new(GOLD, b).ell(at(0, -.62, .92), (R * .11, R * .09, R * .13), 8, 6)
     if kind == 'kettle':
         dome('metal', 24, 1.13, prof=(1, 1.0, 1.02, 1.05), detail=lambda u, v, co: R * .035 * np.exp(-((np.abs(((u * 2) % 1) - .5) - .0) / .02) ** 2)); c.new('metal', b, solid=R * .04, dens=.9, trim=[dict(w=R * .06, sides='0', m=dict(k='metal', c='#8b7a5c'))]).surface(lambda U, V: st((U - .5) * TAU, np.full_like(U, rad(24)), lerp(1.50, 1.12, V)) + A(0, 0, -1) * (R * .20 * (1 - V) ** 1.4)[..., None], 26, 4, closed=True)
@@ -287,10 +292,17 @@ def hat(c, kind):
         dome('leather', lambda az: rad(24) - rad(18) * smooth(.9, 1.8, np.abs(az)), 1.16, stitch=R * .08, stitch_sides='0'); band('metal', lambda az: rad(27) - rad(18) * smooth(.9, 1.8, np.abs(az)), .14, 1.17); c.new('metal', b).tube([at(0, -1.02, .58), at(0, -1.38, .60)], [R * .24, R * .28], nu=12, nv=2, cap1=False); c.new('glow', b, glow=1).ell(at(0, -1.34, .60), (R * .24, R * .12, R * .24), 11, 7)
     if kind == 'greathelm':
         def fn(U, V):
-            a = (U - .5) * TAU; x, y = np.sin(a), -np.cos(a); q = (np.abs(x) ** 3 + np.abs(y) ** 3) ** (-1 / 3); z = lerp(-1.02, 1.12, V); k = curve([(0, .86), (.25, 1.0), (.66, 1.05), (.86, .98), (1, .02)], V); P = np.stack([x * q * k * 1.0, y * q * k * 1.06 - .10 * np.clip(-y, 0, 1) ** 2 * (V < .8) * np.clip(1 - np.abs(x) * 2.4, 0, 1), z + .10 * (V > .86) * (1 - (V - .86) / .14) * -1], -1); return hc + P * R
+            a = (U - .5) * TAU; x, y = np.sin(a), -np.cos(a); q = (np.abs(x) ** 2.4 + np.abs(y) ** 2.4) ** (-1 / 2.4); z = lerp(-1.02, 1.16, V); k = curve([(0, .80), (.10, .86), (.30, 1.03), (.55, 1.10), (.74, 1.02), (.88, .74), (.96, .38), (1, .02)], V); P = np.stack([x * q * k * 1.0, y * q * k * 1.06 - .10 * np.clip(-y, 0, 1) ** 2 * (V < .8) * np.clip(1 - np.abs(x) * 2.4, 0, 1), z], -1); return hc + P * R
         def ov(px, col):
-            x, z = (px.P[:, 0] - hc[0]) / R, (px.P[:, 2] - hc[2]) / R; fr = px.P[:, 1] < hc[1]; g = metal_gold(px); cr = np.maximum(1 - smooth(.075, .085, np.abs(x)), 1 - smooth(.085, .095, np.abs(z - .06))) * fr; col = mix(col, g, cr); sl = (1 - smooth(.055, .062, np.abs(z - .06))) * (np.abs(x) < .74) * (np.abs(x) > .10) * fr; col = mix(col, hexc('#120c1a') * np.ones((len(x), 3)), sl); gl = np.exp(-(((np.abs(x) - .38) / .20) ** 2 + ((z - .06) / .05) ** 2)) * fr * sl; col = mix(col, hexc(c.L['face']['iris']), np.clip(gl * 1.4, 0, 1)); col = mix(col, np.ones(3), np.clip(gl * 1.6 - .8, 0, 1)); h = 1 - smooth(.030, .042, np.hypot((np.abs(x) - .34) % .16 - .08, (z + .40) % .16 - .08)); return mix(col, col * .18, h * fr * (np.abs(x) > .22) * (np.abs(x) < .62) * (z < -.20) * (z > -.72))
+            x, z = (px.P[:, 0] - hc[0]) / R, (px.P[:, 2] - hc[2]) / R; fr = px.P[:, 1] < hc[1]; g = metal_gold(px); ax = np.abs(x); iris = hexc(c.L['face']['iris'])
+            sd = np.hypot(np.maximum(ax - .62, 0), np.maximum(np.abs(z + .02) - .07, 0)) - .13; fr2 = (1 - smooth(.055, .068, sd)) * fr; bar = (1 - smooth(.070, .082, ax)) * fr * (sd > 0); col = mix(col, g, np.maximum(bar, fr2)); col = mix(col, g * .55, (1 - smooth(.010, .024, np.abs(sd - .066))) * fr * .8); col = mix(col, hexc('#1a1026') * np.ones((len(x), 3)), (1 - smooth(-.006, .006, sd)) * fr)
+            ex, ez = (ax - .37) / .175, (z + .015) / .150; e = np.hypot(ex, ez); cut = smooth(-.02, .02, (.085 + .20 * (ax - .37)) - (z + .015)); hal = np.clip(1.9 - e, 0, 1) ** 2 * .75; col = mix(col, iris * .9, hal * (sd < 0) * fr); col = mix(col, iris, (1 - smooth(.95, 1.02, e)) * cut * fr); col = mix(col, iris * .25 + .75, (1 - smooth(.45, .85, np.hypot(ex, ez + .10))) * cut * fr)
+            h = 1 - smooth(.030, .042, np.hypot((ax - .34) % .16 - .08, (z + .40) % .16 - .08)); return mix(col, col * .18, h * fr * (ax > .22) * (ax < .62) * (z < -.36) * (z > -.72))
         c.new(c.L['face']['base'], b, dens=1.3, name='helm', over=ov, glow=0).surface(fn, 28, 14, closed=True, p0=False, p1=True)
+        if c.L.get('horns') in (None, 'none'):
+            cb.plume(c, dict(k='hair', c=c.T['cape']['c'], c2=c.T['cape'].get('c2') or '#fff'), base=(0, -.10, 1.06), k=1.08)
+            for x, l in ((.30, .95), (.10, .78), (-.10, .58)):  # 옆 날개 장식
+                c.new(GOLD, b, mirror=True, dens=.8).tube([at(1.02, .02, .10 + x * .4), at(1.16, .26, .20 + x * 1.1), at(1.20, .30 + l * .55, .30 + x * 1.7)], [(R * .05, R * .12), (R * .05, R * .13), (.002, .002)], nu=7, nv=5, back=(1, 0, 0))
         for i in range(10):
             a = i / 10 * TAU + .3; c.new(GOLD, b, dens=.6).ell(hc + A(math.sin(a) * .96, -math.cos(a) * 1.0, -.86) * R, R * .045, 5, 4)
     if kind == 'witch':
@@ -321,9 +333,9 @@ def hat(c, kind):
             c.new('cape', b, solid=.008, trim=[dict(w=R * .06, sides='u0', m=GOLD)]).surface(lambda U, V, s=s: at(0, 0, 0) + np.stack([(s * .32 + (.5 - U) * .34), .98 + .16 * (1 - V), lerp(-1.25, .50, V)], -1) * R, 3, 6)
     if kind == 'flower':
         for i in range(9):
-            a = rad(-100 + i * 25); s = 1.25 if i == 4 else .9 + .25 * (i % 2); p = st(a, rad(40) + rad(4) * (i % 2), 1.14); rose(c, p, R * .23 * s, norm(p - hc), 'cape' if i % 3 else 'glow')
+            a = rad(-100 + i * 25); s = 1.25 if i == 4 else .9 + .25 * (i % 2); p = st(a, rad(44) + rad(5) * (i % 2), 1.25); rose(c, p, R * .23 * s, norm(p - hc), 'cape' if i % 3 else 'glow')
         for i in range(8):
-            a = rad(-108 + i * 31); p = st(a, rad(36), 1.12); d = _out(a, .1); leaf(c, p, p + (d * .5 + A(math.cos(a) * .3, math.sin(a) * .3, .16)) * R * .8, R * .15, d, dict(k='leaf', c='#5a8f42', c2='#a8d070'))
+            a = rad(-108 + i * 31); p = st(a, rad(39), 1.23); d = _out(a, .1); leaf(c, p, p + (d * .5 + A(math.cos(a) * .3, math.sin(a) * .3, .16)) * R * .8, R * .15, d, dict(k='leaf', c='#5a8f42', c2='#a8d070'))
     if kind == 'flame':
         band('metal', 32, .13, 1.12); 
         for i in range(9):

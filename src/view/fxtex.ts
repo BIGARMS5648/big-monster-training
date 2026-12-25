@@ -29,7 +29,7 @@ export function fxAtlas() {
 export const WORDS = ['+', '치명', '약점', '막음', '기절', '격파'];
 export function digitAtlas() {
   const S = 1024, q = S / 4, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d')!; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  [...'0123456789', ...WORDS].forEach((c, i) => { const x = (i % 4 + 0.5) * q, y = (Math.floor(i / 4) + 0.5) * q, two = c.length > 1; g.font = `900 ${two ? q * 0.45 : q * 0.92}px Hahmlet, "Arial Black", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`; g.lineWidth = q * (two ? 0.09 : 0.115); g.strokeStyle = 'rgb(0,0,0)'; g.strokeText(c, x, y + q * 0.04); const l = g.createLinearGradient(0, y - q * 0.35, 0, y + q * 0.35); l.addColorStop(0, 'rgb(255,255,0)'); l.addColorStop(1, 'rgb(255,0,0)'); g.fillStyle = l; g.fillText(c, x, y + q * 0.04); });
+  [...'0123456789', ...WORDS].forEach((c, i) => { const x = (i % 4 + 0.5) * q, y = (Math.floor(i / 4) + 0.5) * q, two = c.length > 1; g.font = `400 ${two ? q * 0.5 : q * 1.04}px Jua, "Arial Black", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`; g.lineWidth = q * (two ? 0.09 : 0.115); g.strokeStyle = 'rgb(0,0,0)'; g.strokeText(c, x, y + q * 0.04); const l = g.createLinearGradient(0, y - q * 0.35, 0, y + q * 0.35); l.addColorStop(0, 'rgb(255,255,0)'); l.addColorStop(1, 'rgb(255,0,0)'); g.fillStyle = l; g.fillText(c, x, y + q * 0.04); });
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; return t;
 }
 /** 결이 있는 흐름 무늬. 검기, 광선, 기둥이 함께 쓴다. */

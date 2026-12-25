@@ -5,6 +5,7 @@ from .geo import A, Part, TAU, curve, lerp, norm, rad, smooth, xform, rot_axis, 
 from .paint import hexc, lab, rgb, mix, tone, noise, metal_col
 from .sculpt import Sculpt
 from . import face as fc, body as bd, arms
+from . import chibi as cb
 from .human import GOLD, chain_bones, chain_w, ears, front, hair, hat, head, horns, leaf, lock, metal_gold, rose, _out
 
 CLAW = dict(k='bone', c='#efe2c4')
@@ -36,10 +37,7 @@ def quad(c):
     belly = lambda px: smooth(-.30, -.72, px.N[:, 2]); wb = lambda V, uv: {'hips': smooth(.06, .20, V[:, 1]), 'spine': np.clip(1 - np.abs((V[:, 1] - .03) / .13), 0, 1) ** .6, 'chest': smooth(-.0, -.15, V[:, 1])}
     c.new('body', wb, dens=1.0, belly=belly, cell=.058 * (1 if c.L['scale'] < 3 else .8), stroke=14, aomin=.66).surface(lambda U, V: Q.at((U - .5) * TAU, lerp(.375, -.385, V)), 24, 14, closed=True, p0=True, p1=True, flip=True)
     nk = [A(0, -.20, y0 + W * .25), lerp(A(0, -.28, y0 + W * .55), hd, .45) + A(0, .01, .01), hd + A(0, -.02, 0)]; c.new('body', along(['chest', 'neck'], [.45], .25), dens=.95, belly=lambda px: smooth(.05, -.55, px.N[:, 1]) if not hoof else smooth(-.2, -.8, px.N[:, 1])).tube(nk, [(W * .84, W * .90), (W * (.72 if not hoof else .52), W * (.74 if not hoof else .60)), (c.R * .66, c.R * .62)], nu=14, nv=6, cap0=False, cap1=False)
-    fur = c.T['body']['k'] == 'fur'; f = c.R; head(c, snout=bd.snout_shape(sn), nu=38, nv=26, nose=0, cheek=.4, belly=lambda px: np.clip((-(px.P[:, 2] - c.hc[2]) / f - .22) * 5, 0, 1) * (px.P[:, 1] < c.hc[1] + f * .5), cell=.050)
-    bd.snout_parts(c, sn)
-    if drag:
-        dragon_face(c)
+    cb.beast(c, sn)
     if L.get('ears'):
         ears(c, L['ears'])
     if L.get('horns'):
@@ -63,7 +61,7 @@ def quad(c):
                 q = A(px_ + .004 + i * .036, py - .112 + abs(i) * .012, .030); c.new(CLAW if c.T['leather']['k'] not in ('bone', 'ice') else 'leather', h, mirror=True, dens=.8).tube([q, q + A(i * .003, -.034, .006), q + A(i * .006, -.062, -.020)], [.0155, .0125, .0008], nu=6, nv=4, back=(0, 0, 1))
     hair_ = L.get('hair') == 'mane'
     if hair_:
-        mane(c, hd, y0, W)
+        cb.ruff(c, hd, y0, W)
     ex = L.get('extras', []); kt = L.get('tail')
     if kt == 'lizard':
         P = bd.tail(c, 'lizard', (0, .335, y0 + .010), k=1.0 * (.9 + .1 * g('wide'))); 
@@ -183,7 +181,7 @@ def limbs(c, W, z_arm, r=.036, mat='body', foot='leather', armlen=1.0, legs=True
         c.new(foot, 'footL', mirror=True, dens=1, stitch=.008).tube([an + A(0, .050, -.012), an + A(0, 0, .002), an + A(.004, -.060, -.012), an + A(.006, -.104, -.022)], [(.036, .032), (.048, .042), (.056, .034), (.044, .020)], nu=11, nv=6, back=(0, 0, 1), round0=.025, round1=.03)
 
 
-def core(c, prof, W, z0, H, mat='body', sharp=None, sculpt=None, detail=None, voxel=.013, nv=16, yk=1.0, over=None, w=None, y=None, fz=.60, fr=1.0, fy=0.0, belly=None, dens=1.35, smooth_=4, **o):
+def core(c, prof, W, z0, H, mat='body', sharp=None, sculpt=None, detail=None, voxel=.013, nv=16, yk=1.0, over=None, w=None, y=None, fz=.60, fr=1.0, fy=0.0, belly=None, dens=1.75, smooth_=4, **o):
     """몸통이 곧 얼굴인 정령. 윤곽을 조각으로 굽혀 다듬고 얼굴을 앞면에 그린다."""
     ks = [(p[1], p[0]) for p in prof]; pts = [(0, 0 if y is None else y(k[0]), z0 + H * k[0]) for k in ks]; b = Part(None, None).surface(lambda U, V: (lambda a, r, z: np.stack([np.sin(a) * r, -np.cos(a) * r * yk + (0 if y is None else y((z - z0) / H)), z], -1))((U - .5) * TAU, W * curve(ks, lerp(ks[0][0], ks[-1][0], V)), z0 + H * lerp(ks[0][0], ks[-1][0], V)), 32, 24, closed=True, p0=True, p1=True, up=1); S = Sculpt([b], voxel, smooth_)
     if sculpt:
@@ -300,12 +298,17 @@ def floater(c):
         for b in ('leg', 'shin', 'foot'):
             c.J.pop(b + q)
     bd.torso(c)
-    head(c, kind='skull' if skull else 'human', nose=0 if skull or visor or jelly and False else 1, face=not visor, over=visor_face(c) if visor else None)
+    if visor:
+        head(c, kind='human', nose=0, face=False, over=visor_face(c))
+    elif skull:
+        cb.skullface(c)
+    else:
+        cb.head(c)
     if visor:  # 투구 면갑
         R, hc, H = c.R, A(*c.hc), c.hf; tr = dict(k='metal', c=c.T['metal'].get('c2') or '#e2b04a'); c.new('body', 'head', dens=1.2, solid=.010, trim=[dict(w=.012, m=tr)], detail=lambda u, v, co: .004 * np.exp(-((u - .5) / .035) ** 2)).surface(lambda U, V: H.at((U - .5) * 2.7, lerp(rad(-56), rad(-14), V) + .10 * np.cos((U - .5) * 5), .05 * R + .20 * R * np.exp(-((U - .5) / .16) ** 2) * np.sin(np.clip(V, 0, 1) * math.pi * .8)), 14, 5); c.new('body', 'head', dens=1.1, solid=.010, trim=[dict(w=.012, sides='0', m=tr)]).surface(lambda U, V: H.at((U - .5) * TAU, lerp(rad(10) + rad(-34) * smooth(1.1, 1.9, np.abs((U - .5) * TAU)), math.pi / 2, V), .06 * R), 22, 7, closed=True, p1=True)
     bd.arms(c)
     if L.get('hair'):
-        hair(c, L['hair'])
+        cb.hairdo(c, L['hair'])
     if L.get('horns'):
         horns(c, L['horns'])
     if jelly:
@@ -364,14 +367,14 @@ def pages(c):
 def jelly_parts(c):
     """해파리 여왕: 갓 모양 머리장식, 촉수 머리카락, 촉수 치마."""
     R, hc = c.R, A(*c.hc); at = lambda *p: hc + A(*p) * R; zt, zb = c.hz + .035, .03; robe_bones(c, zt, zb); cr, mb = c.T['body'], c.T['cape']; tr = GOLD
-    c.new(dict(mb, k='membrane'), 'head', dens=1.2, ribs=12, glow=.25, solid=.010, trim=[dict(w=.016, sides='0', m=dict(k='glow', c='#e8d0ff', c2='#ffffff'))]).surface(lambda U, V: (lambda a, r, z: hc + np.stack([np.sin(a) * r, -np.cos(a) * r + .08, z], -1) * R)((U - .5) * TAU, curve([(0, 1.62), (.12, 1.74), (.42, 1.50), (.74, .92), (1, .02)], V) * (1 + .05 * np.cos((U - .5) * TAU * 12) * (1 - V)), curve([(0, .20), (.12, .34), (.42, .84), (.74, 1.24), (1, 1.42)], V)), 36, 9, closed=True, p1=True)
+    c.new(dict(mb, k='membrane'), 'head', dens=1.2, ribs=12, glow=.25, solid=.010, trim=[dict(w=.016, sides='0', m=dict(k='glow', c='#e8d0ff', c2='#ffffff'))]).surface(lambda U, V: (lambda a, r, z: hc + np.stack([np.sin(a) * r, -np.cos(a) * r + .16, z + .10 * np.cos(a)], -1) * R)((U - .5) * TAU, curve([(0, 1.34), (.12, 1.46), (.42, 1.28), (.74, .80), (1, .02)], V) * (1 + .05 * np.cos((U - .5) * TAU * 12) * (1 - V)), curve([(0, .66), (.12, .78), (.42, 1.20), (.74, 1.56), (1, 1.72)], V)), 36, 9, closed=True, p1=True)
     chain_bones(c, 'hairB', 'head', [at(0, .8, .2), at(0, 1.2, -.6), at(0, 1.3, -1.5), at(0, 1.2, -2.4)]); c.springs.append(dict(bones=['hairB1', 'hairB2', 'hairB3'], stiff=20, drag=.14, grav=3))
     for i in range(14):  # 촉수 머리카락
-        a = i / 14 * TAU; s, k = math.sin(a), -math.cos(a); fr = k < -.45; L_ = 1.05 if fr else 2.5 + .3 * (i % 3); x = 1.45 if not fr else 1.52; P = [at(s * x, k * x + .08, .28), at(s * x * 1.02, k * x + .12, .28 - L_ * .35), at(s * x * .94 + .10 * math.sin(i * 2), k * x + .16, .28 - L_ * .7), at(s * x * 1.02, k * x + .22, .28 - L_)]
-        if fr and abs(s) < .5:
+        a = i / 14 * TAU; s, k = math.sin(a), -math.cos(a); fr = k < -.45; L_ = 1.15 if fr else 2.6 + .3 * (i % 3); x = 1.26; P = [at(s * x, k * x + .16, .74), at(s * x * 1.04, k * x + .20, .74 - L_ * .35), at(s * x * .98 + .10 * math.sin(i * 2), k * x + .24, .74 - L_ * .7), at(s * x * 1.06, k * x + .30, .74 - L_)]
+        if fr and abs(s) < .78:
             continue
         lock(c, P, R * .13, R * .11, mat=mb if i % 2 else dict(k='crystal', c='#8ad0e0', c2='#f0ffff'), bone=chain_w('hairB', 3, 'head', .10) if not fr else 'head', back=(s, k, 0), nu=6, nv=8, prof=(1, .9, .75, .5, .1), ribs=1)
-    hair(c, 'bob')
+    cb.hairdo(c, 'long')
     w0 = lambda V, uv: (lambda t: {'hips': 1 - smooth(.0, .30, t), 'robe1': np.clip(1 - np.abs(t - .33) / .28, 0, 1), 'robe2': np.clip(1 - np.abs(t - .62) / .28, 0, 1), 'robe3': smooth(.55, .92, t)})(np.clip((zt - V[:, 2]) / (zt - zb), 0, 1))
     for i in range(11):  # 촉수 치마
         a = i / 11 * TAU + .15; v = A(math.sin(a), -math.cos(a), 0); p = c.tor(np.array(a), zt - .01, -.012); o = .16 + .05 * (i % 2); P = [p, p + v * .075 + A(0, 0, -.12), p + v * o + A(0, .03, -.30), p + v * (o + .03) + A(0, .07, -.44), p + v * (o + .11) + A(0, .10, -.47 + .05 * (i % 3))]; c.new(cr if i % 2 else dict(k='crystal', c='#b88ad0', c2='#ffe0ff'), w0, dens=.9, facet=11, detail=lambda u, v, co: .0025 * np.sin(v * 90)).tube(P, [.054, .058, .040, .024, .004], nu=9, nv=13, back=tuple(v))

@@ -21,9 +21,10 @@ export class Stage {
   private at = new THREE.Vector3(); private to = new THREE.Vector3(); private pos = new THREE.Vector3(); private posTo = new THREE.Vector3(); private snap = true; private w = 1; private h = 1; private shift = new THREE.Vector2(); private shiftTo = new THREE.Vector2(); private podium?: THREE.Mesh; private seal?: THREE.Mesh; private sealMat?: THREE.Material; private shake = 0; private key = 0; private dark = 0; private darkTo = 0; private sky = new THREE.Color(); onTap: (id: string) => void = () => {};
   constructor() { this.scene.add(this.fx.root); this.scene.background = this.sky; this.scene.fog = new THREE.Fog('#1b1e3f', 20, 50); }
   async setTheme(theme: string, q: { shadows: boolean; density: number }) {
-    const k = ++this.key; if (this.theme === theme && this.world) return; await loadProps(theme); if (k !== this.key) return; this.drop(); this.theme = theme; const [room, seed, yaw] = SPOT[theme] ?? SPOT.wheat, ri = Math.max(0, REGIONS.findIndex((r) => r.id === theme)), L = pathLevel(theme, seed, stageRooms(0, ri, 5));
+    const k = ++this.key; if (this.theme === theme && this.world) return; await loadProps(theme); if (k !== this.key) return; this.drop(); this.theme = theme; const [room, seed, yaw] = SPOT[theme] ?? SPOT.wheat, ri = Math.max(0, REGIONS.findIndex((r) => r.id === theme)), L = pathLevel(theme, seed, stageRooms(0, ri, 5)); L.clear = [L.rooms[room].x, L.rooms[room].z, 3.4];
+    /* 카메라 쪽 문기둥은 화면 앞을 가리므로 뺀다 */ L.gates = L.gates.filter((g) => (g.x - L.rooms[room].x) * Math.sin(yaw) + (g.z - L.rooms[room].z) * Math.cos(yaw) < 0.5);
     this.world = new World(L, theme, q.shadows, q.density); this.scene.add(this.world.root); this.scene.fog = this.world.fog; const r = L.rooms[room]; this.o.set(r.x, 0, r.z); this.yaw = yaw; this.snap = true; const P = propSet('common'), mat = paintedMaterial(P.tex, { rim: 0.5, glow: true }); this.sealMat = mat;
-    this.podium = new THREE.Mesh(P.geo.podium[0], mat); this.podium.receiveShadow = this.podium.castShadow = true; this.podium.visible = false; this.seal = new THREE.Mesh(P.geo.gateseal[0], mat); this.seal.visible = false; this.scene.add(this.podium, this.seal); for (const a of this.actors) this.seat(a); trimProps(theme);
+    this.podium = new THREE.Mesh(P.geo.podium[0], mat); this.podium.receiveShadow = this.podium.castShadow = true; this.podium.visible = false; this.seal = new THREE.Mesh(P.geo.gateseal[0], mat); this.seal.visible = false; this.scene.add(this.podium, this.seal); for (const a of this.actors) this.seat(a); if (this.solo) this.seat(this.solo); trimProps(theme);
   }
   /** 전투로 들어갈 때 로비 세계를 비운다 */
   drop() { this.world?.root.removeFromParent(); this.world?.dispose(); this.world = undefined; this.podium?.removeFromParent(); this.seal?.removeFromParent(); this.sealMat?.dispose(); this.theme = ''; this.fx.clear(); }
@@ -37,7 +38,7 @@ export class Stage {
   offset(x: number, y: number) { this.shiftTo.set(x, y); if (this.snap) this.shift.copy(this.shiftTo); }
   show(s: Shot, o: { cut?: boolean } = {}) {
     this.shot = s; if (o.cut) this.snap = true; const team = s.k === 'team' || s.k === 'far'; for (const a of this.actors) a.m.root.visible = team; if (this.podium) this.podium.visible = s.k === 'one'; if (this.seal) this.seal.visible = s.k === 'seal'; this.darkTo = s.k === 'seal' ? 0.86 : s.k === 'one' ? 0.22 : 0;
-    if (s.k !== 'one' && this.solo) { this.solo.m.dispose(); this.solo = null; } if (s.k === 'one' && this.solo?.id !== s.id) { this.solo?.m.dispose(); this.solo = this.make(s.id, 0, 0, 0); this.spin = this.spinTo = 0; }
+    if (s.k !== 'one' && this.solo) { this.solo.m.dispose(); this.solo = null; } if (s.k === 'one' && this.solo?.id !== s.id) { this.solo?.m.dispose(); this.solo = this.make(s.id, 0, 0, 0); this.spin = this.spinTo = 0.3; }
   }
   /** 소환된 몬스터가 뛰어 들어오는 연출 */
   enter(id: string, big: boolean) { this.show({ k: 'one', id }); const a = this.solo!, p = PAL[MON[id].el]; this.dark = 0.7; a.m.ready.then(() => { a.m.anim.play('leap', { fade: 0, dur: 0.6 }); window.setTimeout(() => { if (this.solo === a) a.m.anim.play('win', { fade: 0.15 }); }, 620); window.setTimeout(() => { if (this.solo === a) a.m.anim.play('idle', { fade: 0.25 }); }, 2600); }); const { x, z } = this.o; this.fx.column(x, z, big ? 1.9 : 1.3, big ? 8 : 5.5, p, big ? 1.5 : 0.8); this.fx.ring(x, z, big ? 4 : 2.6, p, 0.7); if (big) this.fx.ring(x, z, 6, PAL.light, 1); this.fx.burst(MON[id].el, x, 0.6, z, big ? 46 : 22, 1.3); this.shake = big ? 0.8 : 0.3; }
@@ -51,8 +52,8 @@ export class Stage {
   }
   resize(w: number, h: number) { this.w = w; this.h = h; this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   private aim() {
-    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), asp = this.w / this.h, put = (dist: number, y: number, ly: number, side = 0) => { const pull = asp < 0.8 ? (this.shot.k === 'team' ? 1.95 : 1.62) : asp < 1.2 ? 1.25 : 1; this.to.set(this.o.x, ly, this.o.z); this.posTo.set(this.o.x + s * dist * pull + c * side, y * (0.6 + 0.4 * pull), this.o.z + c * dist * pull - s * side); };
-    if (this.shot.k === 'team') { const H = Math.max(1.5, ...this.actors.map((a) => a.m.height)); put(5.6 + H * 1.35, 1.9 + H * 0.28, H * 0.44); } else if (this.shot.k === 'far') put(13, 4.6, 1.6, -2); else if (this.shot.k === 'seal') put(5.2, 1.5, 1.15); else { const m = this.solo?.m, H = clamp(m?.height ?? 1.4, 1.1, 5); put(2.6 + H * 2.35, 0.7 + H * 0.62, 0.12 + H * 0.52); }
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), asp = this.w / this.h, put = (dist: number, y: number, ly: number, side = 0) => { const pull = asp < 0.8 ? (this.shot.k === 'team' ? 1.95 : (this.solo?.m.height ?? 1) > 2.4 ? 2.25 : 1.62) : asp < 1.2 ? 1.25 : 1; this.to.set(this.o.x, ly, this.o.z); this.posTo.set(this.o.x + s * dist * pull + c * side, y * (0.6 + 0.4 * pull), this.o.z + c * dist * pull - s * side); };
+    if (this.shot.k === 'team') { const H = Math.max(1.5, ...this.actors.map((a) => a.m.height)); put(5.6 + H * 1.35, 1.9 + H * 0.28, H * 0.44); } else if (this.shot.k === 'far') put(9.4, 2.9, 1.75, -1); else if (this.shot.k === 'seal') put(5.2, 1.5, 1.15); else { const m = this.solo?.m, H = clamp(m?.height ?? 1.4, 1.1, 5); put(2.6 + H * 2.35, 0.7 + H * 0.62, 0.12 + H * 0.52); }
   }
   frame(dt: number) {
     dt = Math.min(0.05, dt); this.t += dt; if (!this.world) return; this.aim(); const k = this.snap ? 1 : 1 - Math.exp(-dt * 5); this.snap = false; this.at.lerp(this.to, k); this.pos.lerp(this.posTo, k); this.shift.lerp(this.shiftTo, k);

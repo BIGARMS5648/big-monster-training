@@ -701,6 +701,7 @@ def hash_(s):
 
 
 def texture(gs, size=2048):
+    paint.CLEAN[0] = False
     parts = [p for g in gs for p in g.parts]; bake.pack(parts, size); B = bake.buffers(parts, size, ao_samples=6); return paint.paint(B, parts, 1.0)
 
 

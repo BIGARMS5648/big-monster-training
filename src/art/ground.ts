@@ -50,9 +50,9 @@ export function paintGround(kind: GroundKind, a: string, b: string, seed: number
   return cv;
 }
 /** 물, 용암, 촛농 표면의 흐르는 무늬. 밝기만 담고 색은 셰이더가 입힌다. */
-export function paintFlow(seed: number, S = 256) {
-  const cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d')!, r = new Rng(seed), im = g.createImageData(S, S), N = 26, P = Array.from({ length: N }, () => [r.next() * S, r.next() * S]);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let a = 1e9, b = 1e9; for (const [px, py] of P) { let dx = Math.abs(x - px), dy = Math.abs(y - py); if (dx > S / 2) dx = S - dx; if (dy > S / 2) dy = S - dy; const d = dx * dx + dy * dy; if (d < a) { b = a; a = d; } else if (d < b) b = d; } const e = Math.sqrt(b) - Math.sqrt(a), i = (y * S + x) * 4, v = Math.max(0, 1 - e / 9); im.data[i] = v * 255; im.data[i + 1] = Math.min(255, Math.sqrt(a) * 6); im.data[i + 2] = 0; im.data[i + 3] = 255; }
+export function paintFlow(seed: number, S = 512) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d')!, r = new Rng(seed), im = g.createImageData(S, S), N = 34, P = Array.from({ length: N }, () => [r.next() * S, r.next() * S]);
+  const W = TAU / S; for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) { /* 물결지게 비틀어 곧은 금이 보이지 않게 한다 */ const x = (px + 13 * Math.sin(py * W * 3) + 7 * Math.sin(px * W * 5 + 1) + S) % S, y = (py + 13 * Math.sin(px * W * 3 + 2) + 7 * Math.sin(py * W * 6) + S) % S; let a = 1e9, b = 1e9; for (const [ox, oy] of P) { let dx = Math.abs(x - ox), dy = Math.abs(y - oy); if (dx > S / 2) dx = S - dx; if (dy > S / 2) dy = S - dy; const d = dx * dx + dy * dy; if (d < a) { b = a; a = d; } else if (d < b) b = d; } const e = Math.sqrt(b) - Math.sqrt(a), i = (py * S + px) * 4, v = Math.max(0, 1 - e / 15) ** 1.4; im.data[i] = v * 255; im.data[i + 1] = Math.min(255, Math.sqrt(a) * 3); im.data[i + 2] = 0; im.data[i + 3] = 255; }
   g.putImageData(im, 0, 0); return cv;
 }
 /** 방 한가운데에 깔리는 낡은 원형 문양 */

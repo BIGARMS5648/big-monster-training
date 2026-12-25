@@ -1,5 +1,643 @@
 {
+ "wickling": {
+  "face": {
+   "crit": true,
+   "eye": "bead",
+   "animal": true,
+   "iris": "#e0702a",
+   "mouth": "happy",
+   "es": 1.12,
+   "ey": 0.47,
+   "my": 0.6
+  }
+ },
+ "mandrop": {
+  "face": {
+   "crit": true,
+   "eye": "bead",
+   "animal": true,
+   "iris": "#6ab03a",
+   "mouth": "happy",
+   "es": 1.05,
+   "blush": "#ff9a7a"
+  }
+ },
+ "puddlet": {
+  "face": {
+   "crit": true,
+   "eye": "bead",
+   "animal": true,
+   "iris": "#2a80e0",
+   "mouth": "happy",
+   "es": 1.12
+  }
+ },
+ "chimeling": {
+  "face": {
+   "crit": true,
+   "eye": "bead",
+   "animal": true,
+   "iris": "#3a80d8",
+   "mouth": "happy",
+   "es": 1.05,
+   "mark": null,
+   "blush": "#ff9a6a"
+  }
+ },
+ "thornpup": {
+  "face": {
+   "crit": true,
+   "eye": "bead",
+   "animal": true,
+   "iris": "#b0642a",
+   "mouth": "cat",
+   "es": 1.02
+  }
+ },
+ "moldcap": {
+  "face": {
+   "crit": true,
+   "eye": "bead",
+   "animal": true,
+   "iris": "#9a5ad0",
+   "mouth": "smile",
+   "es": 1.08
+  }
+ },
+ "clampwick": {
+  "face": {
+   "crit": true,
+   "eye": "bead",
+   "animal": true,
+   "iris": "#f0902a",
+   "mouth": "smile",
+   "es": 1.0
+  },
+  "tiles": {
+   "7": {
+    "k": "skin",
+    "c": "#f4dcb6",
+    "c2": "#e8a878"
+   }
+  }
+ },
+ "hayrat": {
+  "face": {
+   "animal": true,
+   "mark": null,
+   "blush": "#ff9a80",
+   "iris": "#a8622a",
+   "mouth": "none",
+   "es": 1.08,
+   "ex": 0.44,
+   "ez": 0.0,
+   "pale": "#f6e2c4"
+  },
+  "tiles": {
+   "0": {
+    "c": "#b98c5c"
+   }
+  }
+ },
+ "knobbin": {
+  "face": {
+   "iris": "#ffb020",
+   "mouth": "grin",
+   "brow": "#3d5a20",
+   "base": {
+    "k": "skin",
+    "c": "#a5cc58"
+   }
+  },
+  "hair": "pony",
+  "tiles": {
+   "0": {
+    "c": "#a5cc58"
+   },
+   "4": {
+    "k": "hair",
+    "c": "#7a3f2a",
+    "c2": "#c87840"
+   }
+  }
+ },
+ "squirebun": {
+  "face": {
+   "animal": true,
+   "mark": null,
+   "blush": "#ff9aa4",
+   "eye": "bead",
+   "iris": "#e0506e",
+   "mouth": "none",
+   "es": 1.16,
+   "ex": 0.42,
+   "ez": -0.06
+  },
+  "tiles": {
+   "0": {
+    "c": "#fff3e8"
+   }
+  }
+ },
+ "gildmole": {
+  "face": {
+   "animal": true,
+   "mark": null,
+   "blush": "#e88a7a",
+   "iris": "#8a6236",
+   "mouth": "none",
+   "es": 0.92,
+   "ex": 0.42,
+   "ez": -0.04,
+   "pale": "#e6c4a4",
+   "nose": "#f08a94"
+  },
+  "tiles": {
+   "0": {
+    "c": "#83634e"
+   }
+  }
+ },
+ "mossback": {
+  "face": {
+   "animal": true,
+   "mark": null,
+   "blush": false,
+   "eye": "sharp",
+   "iris": "#ffb42a",
+   "mouth": "none",
+   "es": 0.86,
+   "ex": 0.46,
+   "ez": 0.1,
+   "brow": "#3a2a20",
+   "pale": "#c09a72"
+  },
+  "tiles": {
+   "0": {
+    "c": "#8f6c4c"
+   }
+  }
+ },
+ "emberkit": {
+  "face": {
+   "animal": true,
+   "mark": null,
+   "blush": false,
+   "eye": "sharp",
+   "iris": "#ffb820",
+   "mouth": "cat",
+   "mz": -0.6,
+   "es": 1.0,
+   "ex": 0.47,
+   "ez": 0.04,
+   "pale": "#fff2de",
+   "dark": "#c8562a"
+  },
+  "tiles": {
+   "0": {
+    "c": "#f2843c"
+   }
+  }
+ },
+ "graymane": {
+  "face": {
+   "animal": true,
+   "mark": null,
+   "blush": false,
+   "eye": "sharp",
+   "iris": "#3ec0ff",
+   "mouth": "cat",
+   "mz": -0.6,
+   "es": 1.0,
+   "ex": 0.47,
+   "ez": 0.04,
+   "pale": "#f6f8ff",
+   "dark": "#5f6c8c"
+  },
+  "tiles": {
+   "0": {
+    "c": "#93a2bc"
+   },
+   "4": {
+    "k": "hair",
+    "c": "#dfe8f6",
+    "c2": "#ffffff"
+   }
+  }
+ },
+ "stagprior": {
+  "face": {
+   "animal": true,
+   "mark": null,
+   "blush": "#f0a08a",
+   "eye": "bead",
+   "iris": "#3e90d0",
+   "mouth": "none",
+   "es": 1.06,
+   "ex": 0.46,
+   "ez": 0.0,
+   "pale": "#fbeedb"
+  },
+  "tiles": {
+   "0": {
+    "c": "#c99c6e"
+   }
+  }
+ },
+ "hoarstag": {
+  "face": {
+   "animal": true,
+   "mark": null,
+   "blush": false,
+   "eye": "sharp",
+   "iris": "#38b8ff",
+   "mouth": "none",
+   "es": 1.0,
+   "ex": 0.46,
+   "ez": 0.04,
+   "pale": "#ffffff",
+   "dark": "#9cc4e8",
+   "nose": "#3e5c84"
+  },
+  "tiles": {
+   "0": {
+    "c": "#dcebfa"
+   }
+  }
+ },
+ "gallowjay": {
+  "face": {
+   "animal": true,
+   "mark": null,
+   "blush": false,
+   "eye": "sharp",
+   "iris": "#ffc830",
+   "mouth": "none",
+   "es": 1.08,
+   "ex": 0.44,
+   "ez": 0.02
+  },
+  "tiles": {
+   "0": {
+    "c": "#46507e"
+   },
+   "4": {
+    "k": "hair",
+    "c": "#3a4274",
+    "c2": "#8a9ad8"
+   },
+   "7": {
+    "c": "#3f4a86",
+    "c2": "#8fa2ea"
+   }
+  }
+ },
+ "kilnmaw": {
+  "face": {
+   "animal": true,
+   "mark": null,
+   "blush": false,
+   "eye": "slit",
+   "iris": "#ffc81e",
+   "mouth": "none",
+   "es": 1.0,
+   "ex": 0.48,
+   "ez": 0.06
+  },
+  "tiles": {
+   "0": {
+    "c": "#e2582e",
+    "c2": "#ffc070"
+   }
+  }
+ },
+ "verdantwyrm": {
+  "face": {
+   "animal": true,
+   "mark": null,
+   "blush": false,
+   "eye": "slit",
+   "iris": "#ffc820",
+   "mouth": "none",
+   "es": 1.0,
+   "ex": 0.48,
+   "ez": 0.06
+  },
+  "tiles": {
+   "0": {
+    "c": "#5da84c"
+   }
+  }
+ },
+ "glacielle": {
+  "face": {
+   "animal": true,
+   "mark": null,
+   "blush": false,
+   "eye": "slit",
+   "iris": "#ffd860",
+   "mouth": "none",
+   "es": 1.0,
+   "ex": 0.48,
+   "ez": 0.06
+  }
+ },
+ "cathedrake": {
+  "face": {
+   "animal": true,
+   "mark": null,
+   "blush": false,
+   "eye": "slit",
+   "iris": "#ff9a20",
+   "mouth": "none",
+   "es": 1.0,
+   "ex": 0.48,
+   "ez": 0.06
+  },
+  "tiles": {
+   "0": {
+    "c": "#6d5470",
+    "c2": "#e0924e"
+   }
+  }
+ },
+ "gravelad": {
+  "face": {
+   "ez": -0.12,
+   "mz": -0.6
+  }
+ },
+ "barrowlord": {
+  "face": {
+   "ez": -0.12,
+   "mz": -0.6
+  }
+ },
+ "abbeygaunt": {
+  "face": {
+   "ez": -0.12,
+   "mz": -0.6
+  }
+ },
+ "cinderimp": {
+  "face": {
+   "eye": "sharp",
+   "iris": "#ffcf30",
+   "mouth": "grin",
+   "brow": "#3a1420",
+   "base": {
+    "k": "skin",
+    "c": "#ee7458"
+   }
+  },
+  "hair": "spiky",
+  "tiles": {
+   "0": {
+    "c": "#ee7458"
+   },
+   "4": {
+    "k": "hair",
+    "c": "#54283e",
+    "c2": "#a8486a"
+   }
+  }
+ },
+ "foamwight": {
+  "face": {
+   "eye": "glow",
+   "gs": "soft",
+   "iris": "#5affe0",
+   "mouth": "none",
+   "es": 1.12,
+   "mark": null,
+   "base": {
+    "k": "flat",
+    "c": "#22344e"
+   }
+  },
+  "tiles": {
+   "0": {
+    "c": "#8fd0c4"
+   }
+  }
+ },
+ "pagewight": {
+  "face": {
+   "eye": "glow",
+   "gs": "soft",
+   "iris": "#c890ff",
+   "mouth": "none",
+   "es": 1.12,
+   "base": {
+    "k": "flat",
+    "c": "#2e2450"
+   }
+  }
+ },
+ "brasswyn": {
+  "face": {
+   "mouth": "happy"
+  }
+ },
+ "rosaline": {
+  "face": {
+   "mouth": "happy"
+  }
+ },
+ "honeyknight": {
+  "face": {
+   "mouth": "happy"
+  }
+ },
+ "ironmarta": {
+  "face": {
+   "mouth": "smirk"
+  }
+ },
+ "pyrelisk": {
+  "face": {
+   "mouth": "smirk"
+  }
+ },
+ "hexpot": {
+  "face": {
+   "mouth": "smirk",
+   "iris": "#a850d8",
+   "brow": "#6a5a9a",
+   "base": {
+    "k": "skin",
+    "c": "#dcecb0"
+   }
+  },
+  "snout": null,
+  "tiles": {
+   "0": {
+    "c": "#dcecb0"
+   },
+   "4": {
+    "k": "hair",
+    "c": "#b7a2ea",
+    "c2": "#efe6ff"
+   }
+  }
+ },
+ "bellwarden": {
+  "face": {
+   "iris": "#e8b23a",
+   "mouth": "smile",
+   "brow": "#7a7468",
+   "base": {
+    "k": "stone",
+    "c": "#d2cabb"
+   }
+  },
+  "hair": "short",
+  "tiles": {
+   "0": {
+    "c": "#c4bbab"
+   },
+   "4": {
+    "k": "hair",
+    "c": "#a39b8c",
+    "c2": "#ded6c6"
+   }
+  }
+ },
+ "duskjester": {
+  "face": {
+   "iris": "#d44af0",
+   "mouth": "grin",
+   "base": {
+    "k": "skin",
+    "c": "#fff2e6"
+   }
+  },
+  "hair": "short",
+  "tiles": {
+   "4": {
+    "k": "hair",
+    "c": "#8f4cc8",
+    "c2": "#e09af0"
+   }
+  }
+ },
+ "gargrim": {
+  "face": {
+   "eye": "sharp",
+   "iris": "#ff4a70",
+   "mouth": "fang",
+   "brow": "#3c3e54",
+   "base": {
+    "k": "stone",
+    "c": "#9ca2ba"
+   }
+  },
+  "hair": "spiky",
+  "tiles": {
+   "0": {
+    "c": "#8c92aa"
+   },
+   "4": {
+    "k": "hair",
+    "c": "#4a3f78",
+    "c2": "#9a86d8"
+   }
+  }
+ },
+ "sylvarch": {
+  "face": {
+   "eye": "glow",
+   "gs": "soft",
+   "iris": "#e4ff5a",
+   "mouth": "flat",
+   "mark": null,
+   "base": {
+    "k": "bark",
+    "c": "#c49a6a"
+   }
+  },
+  "hair": "short",
+  "tiles": {
+   "0": {
+    "c": "#a37c54"
+   },
+   "4": {
+    "k": "hair",
+    "c": "#5f9e3c",
+    "c2": "#cdea72"
+   }
+  }
+ },
+ "furnacelord": {
+  "face": {
+   "mark": "visor",
+   "iris": "#ffb42a",
+   "eye": "glow",
+   "mouth": "none",
+   "base": {
+    "k": "metal",
+    "c": "#6a4c50"
+   }
+  },
+  "hat": "greathelm"
+ },
+ "candleking": {
+  "face": {
+   "eye": "glow",
+   "gs": "sly",
+   "iris": "#ff5a2a",
+   "mouth": "grin",
+   "mark": null,
+   "brow": null,
+   "base": {
+    "k": "wax",
+    "c": "#f3dfba"
+   }
+  },
+  "extras": [
+   "candles"
+  ],
+  "ears": "none"
+ },
+ "brinequeen": {
+  "face": {
+   "iris": "#ffc23a",
+   "mouth": "smirk",
+   "brow": "#3a78a8",
+   "base": {
+    "k": "skin",
+    "c": "#b8ecf6"
+   }
+  },
+  "tiles": {
+   "4": {
+    "k": "hair",
+    "c": "#5ab8dc",
+    "c2": "#d8f8ff"
+   }
+  },
+  "hat": null
+ },
+ "threshking": {
+  "face": {
+   "iris": "#7a4a2a",
+   "blush": "#f09a5a",
+   "es": 1.1,
+   "base": {
+    "k": "cloth",
+    "c": "#ecc988"
+   }
+  },
+  "tiles": {
+   "0": {
+    "c": "#e6c27e"
+   }
+  }
+ },
  "solarian": {
+  "face": {
+   "mouth": "flat"
+  },
   "tiles": {
    "2": {
     "c": "#e6dfd0",
@@ -10,16 +648,5 @@
     "c2": "#ffd868"
    }
   }
- },
- "hayrat": {
-  "face": {
-   "es": 0.95,
-   "sep": 0.112
-  }
- },
- "candleking": {
-  "extras": [
-   "candles"
-  ]
  }
 }

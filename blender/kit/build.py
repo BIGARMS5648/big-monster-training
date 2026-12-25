@@ -4,11 +4,13 @@ import numpy as np
 import bpy
 from . import bake, paint
 from .geo import A, Part
-from .human import C, head, ears, hair, horns, hat
-from . import body as bd, arms
+from . import human as hm
+from .human import C, head, hair, horns, hat
+from . import body as bd, arms, chibi as cb
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOOKS = json.load(open(os.path.join(HERE, '..', 'art', 'looks.json')))
+LOOKS.update(json.load(open(os.path.join(HERE, 'story.json'))))  # 싸우지 않고 이야기에만 나오는 사람
 for _k, _v in json.load(open(os.path.join(HERE, 'tweaks.json'))).items():  # 새 모델에 맞춘 디자인 조정
     _t = _v.pop('tiles', {}); LOOKS[_k]['face'].update(_v.pop('face', {})); LOOKS[_k].update(_v)
     for _i, _m in _t.items():
@@ -21,18 +23,28 @@ def biped(c):
     if helm:
         head(c, kind='human', face=False)
         c.parts.pop()
+    elif sn in cb.MUZZLE:
+        cb.beast(c, sn)
+    elif hk == 'skull':
+        cb.skullface(c)
+    elif kd == 'sack':
+        cb.sackface(c)
     else:
-        head(c, kind=hk, snout=bd.snout_shape(sn) if sn else None, nu=36 if furry else 30, nv=24 if furry else 20, nose=0 if sn or hk == 'skull' or kd == 'sack' else 1, belly=(lambda px: np.clip((-(px.P[:, 1] - c.hc[1]) / c.R - .75) * 3, 0, 1) * np.clip((-(px.P[:, 2] - c.hc[2]) / c.R + .0) * 4, 0, 1)) if furry else None)
-    if sn:
+        cb.head(c)
+    if sn == 'nose':
         bd.snout_parts(c, sn)
     bd.arms(c); bd.legs(c); hs = L.get('hair')
     if hs and hs != 'none' and not helm:
-        hair(c, hs)
+        cb.hairdo(c, hs)
+    if L.get('beard'):
+        cb.beard(c)
+    if L.get('specs'):
+        cb.specs(c)
     e = L.get('ears')
     if e and e != 'none':
-        ears(c, e)
-    elif not sn and hk == 'human' and kd != 'sack' and not helm and L.get('hat') != 'hood':
-        ears(c, 'human')
+        (cb if e == 'elf' else hm).ears(c, e)
+    elif not e and not sn and hk == 'human' and kd != 'sack' and not helm and L.get('hat') != 'hood':
+        cb.ears(c, 'human')
     if L.get('horns') and L['horns'] != 'none':
         horns(c, L['horns'])
     if L.get('hat'):
@@ -42,6 +54,13 @@ def biped(c):
     if 'lid' not in c.J and getattr(c, 'eye', None):
         x, z = c.eye; c.J['lid'] = ('head', A(0, c.hc[1] - c.R * .6, c.hc[2] + z), A(0, c.hc[1] - c.R * .6, c.hc[2] + z + .05))
     return c
+
+
+for _k, _v in LOOKS.items():  # 살색을 맑게 바꾼다
+    for _q in [_v['face'].get('base', {})] + _v['tiles']:
+        if _q.get('k') == 'skin' and _q.get('c') in cb.SKIN:
+            _q['c'] = cb.SKIN[_q['c']]
+    _v['face']['fem'] = _k in bd.FEM
 
 
 def make(id):

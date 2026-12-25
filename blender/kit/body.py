@@ -297,12 +297,12 @@ def wings(c, kind, base=None, size=1.0, tilt=0.0, parent='chest'):
             leaf(c, p, q, wd, tuple(np.cross(ou, up) + up * lift), dict(mt, k='leaf'), w, bend=.05, mirror=True, dens=.85)
         n = 9
         for i in range(n):  # 첫째 날개깃
-            t = i / (n - 1); a = rad(lerp(8, -96, t)); p = lerp(wr, el, t * .75); L_ = lerp(.34, .22, t); fe(p, p + (ou * math.cos(a) + up * math.sin(a)) * L_ * s, .034 * s)
+            t = i / (n - 1); a = rad(lerp(8, -96, t)); p = lerp(wr, el, t * .75); L_ = lerp(.34, .22, t); fe(p, p + (ou * math.cos(a) + up * math.sin(a)) * L_ * s, .050 * s)
         for i in range(6):  # 둘째 날개깃
-            t = i / 5; a = rad(lerp(-84, -104, t)); p = lerp(el, b, t * .9); fe(p, p + (ou * math.cos(a) + up * math.sin(a)) * lerp(.23, .13, t) * s, .034 * s)
+            t = i / 5; a = rad(lerp(-84, -104, t)); p = lerp(el, b, t * .9); fe(p, p + (ou * math.cos(a) + up * math.sin(a)) * lerp(.23, .13, t) * s, .048 * s)
         for i in range(8):  # 덮깃
-            t = i / 7; p = lerp(wr, el, t * 2) if t < .5 else lerp(el, b, t * 2 - 1); a = rad(lerp(-20, -100, min(1, t * 1.4))); z = np.cross(ou, up) * .012 * s; fe(p - z, p - z + (ou * math.cos(a) + up * math.sin(a)) * lerp(.17, .11, t) * s, .032 * s, dict(k='leaf', c=mixh(ft['c'], ft.get('c2') or '#fff', .35), c2='#ffffff'))
-        c.new(dict(k='fur', c=ft['c'], c2='#ffffff'), w, dens=.8, **o).tube([b, lerp(b, el, .5), el, wr, wr + ou * .05 * s], [(.022 * s, .026 * s), (.028 * s, .030 * s), (.030 * s, .030 * s), (.026 * s, .024 * s), (.006, .006)], nu=8, nv=7)
+            t = i / 7; p = lerp(wr, el, t * 2) if t < .5 else lerp(el, b, t * 2 - 1); a = rad(lerp(-20, -100, min(1, t * 1.4))); z = np.cross(ou, up) * .012 * s; fe(p - z, p - z + (ou * math.cos(a) + up * math.sin(a)) * lerp(.17, .11, t) * s, .044 * s, dict(k='leaf', c=mixh(ft['c'], ft.get('c2') or '#fff', .35), c2=mixh(ft.get('c2') or '#fff', '#ffffff', .6)))
+        c.new(dict(k='skin', c=mixh(ft['c'], ft.get('c2') or '#ffffff', .5)), w, dens=.8, **o).tube([b, lerp(b, el, .5), el, wr, wr + ou * .05 * s], [(.022 * s, .026 * s), (.028 * s, .030 * s), (.030 * s, .030 * s), (.026 * s, .024 * s), (.006, .006)], nu=8, nv=7)
     if kind == 'insect':
         mt = dict(k='membrane', c=c.T['cape']['c'], c2=c.T['cape'].get('c2') or '#fff6d0')
         for x, y, wd in ((.50, .30, .085), (.40, -.06, .070)):

@@ -1,0 +1,8 @@
+{
+ "ordo": {
+  "star": 5, "el": "fire", "role": "healer", "name": "오드", "boss": false, "sk": ["heal", "barrage"], "rig": "biped", "scale": 1, "beard": true, "specs": true,
+  "face": {"base": {"k": "skin", "c": "#f2c49c"}, "eye": "round", "iris": "#4a7ab8", "mouth": "smile", "blush": "#ff9a80", "es": 0.9, "ez": -0.08},
+  "hair": "short", "torso": "robe", "skirt": "long", "back": "cape",
+  "tiles": [{"k": "skin", "c": "#f2c49c"}, {"k": "cloth", "c": "#34508c", "c2": "#e8c050"}, {"k": "metal", "c": "#e0a838", "c2": "#fff0b0"}, {"k": "leather", "c": "#7a4a2c", "c2": "#c08a4a"}, {"k": "hair", "c": "#e2e6ee", "c2": "#ffffff"}, {"k": "wood", "c": "#8a5a34", "c2": "#5d3a22"}, {"k": "glow", "c": "#ffb040", "c2": "#fff2b8"}, {"k": "cloth", "c": "#b8322c", "c2": "#f0c860"}]
+ }
+}
